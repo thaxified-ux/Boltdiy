@@ -1,0 +1,295 @@
+.control-layout-toolbar {
+  --clt-ink: #1a100c;
+  --clt-deep: #241710;
+  --clt-bronze: #73502b;
+  --clt-edge: #bd9554;
+  --clt-gold: #f0d18b;
+  --clt-muted: #c4a775;
+  position: absolute;
+  z-index: 80;
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: max(8px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-sizing: border-box;
+  max-width: 820px;
+  margin-inline: auto;
+  padding: 8px 10px 9px;
+  border: 2px solid var(--clt-edge);
+  outline: 1px solid #3b2818;
+  background:
+    linear-gradient(90deg, transparent 0 12px, rgba(217, 174, 100, .08) 12px 13px, transparent 13px),
+    linear-gradient(180deg, #49301d 0%, #302016 24%, #21150f 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(13, 8, 6, .82),
+    inset 0 1px rgba(255, 224, 156, .22),
+    0 4px 0 rgba(8, 5, 4, .78);
+  color: #f0e1bf;
+  font-family: "VT323", ui-monospace, monospace;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.control-layout-toolbar::before,
+.control-layout-toolbar::after {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #e0ba71;
+  box-shadow: 0 0 0 1px #392313;
+  content: "";
+  pointer-events: none;
+}
+
+.control-layout-toolbar::before { top: 4px; left: 4px; }
+.control-layout-toolbar::after { right: 4px; bottom: 4px; }
+
+.clt-heading,
+.clt-selection,
+.clt-adjustments,
+.clt-actions,
+.clt-control-group,
+.clt-action-group,
+.clt-decision-group,
+.clt-nudge-group {
+  display: flex;
+  align-items: center;
+}
+
+.clt-heading {
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 2px 6px;
+  border-bottom: 1px solid rgba(201, 157, 86, .35);
+}
+
+.clt-selection {
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 0;
+  line-height: 1;
+}
+
+.clt-kicker,
+.clt-group-label {
+  color: var(--clt-muted);
+  font-size: 13px;
+  letter-spacing: .075em;
+  white-space: nowrap;
+}
+
+.clt-kicker {
+  color: #aa8350;
+  font-size: 11px;
+}
+
+.clt-selected-name {
+  overflow: hidden;
+  max-width: 220px;
+  color: var(--clt-gold);
+  font-size: 19px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px #100906;
+}
+
+.clt-position {
+  color: #d0b98e;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.clt-adjustments {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.clt-control-group {
+  gap: 3px;
+}
+
+.clt-group-label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 2px;
+}
+
+.clt-group-label b {
+  color: #f3d58f;
+  font-weight: 400;
+}
+
+.clt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 28px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  border: 1px solid #947143;
+  border-bottom-width: 2px;
+  border-radius: 0;
+  background: linear-gradient(180deg, #57402a 0%, #382619 100%);
+  color: #f0dfbb;
+  font: 400 15px/1 "VT323", ui-monospace, monospace;
+  letter-spacing: .025em;
+  white-space: nowrap;
+  text-shadow: 1px 1px #130b07;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 90ms steps(2, end), background-color 90ms steps(2, end), color 90ms steps(2, end);
+}
+
+.clt-button:hover {
+  background: linear-gradient(180deg, #76552f 0%, #4a321d 100%);
+  color: #fff0c8;
+}
+
+.clt-button:active {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+}
+
+.clt-button:focus-visible {
+  outline: 2px solid #ffe6a9;
+  outline-offset: 2px;
+}
+
+.clt-button--toggle {
+  min-width: 74px;
+  justify-content: space-between;
+}
+
+.clt-button--toggle b {
+  color: #e2bc72;
+  font-weight: 400;
+}
+
+.clt-button--toggle.is-active {
+  border-color: #d4ad65;
+  background: #604523;
+}
+
+.clt-actions {
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clt-nudge-group {
+  gap: 5px;
+}
+
+.clt-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 25px);
+  grid-template-rows: repeat(2, 21px);
+  gap: 2px;
+}
+
+.clt-dpad .clt-button {
+  min-width: 25px;
+  width: 25px;
+  height: 21px;
+  padding: 0;
+  font-size: 17px;
+}
+
+.clt-dpad .clt-button:nth-child(1) { grid-column: 2; grid-row: 1; }
+.clt-dpad .clt-button:nth-child(2) { grid-column: 1; grid-row: 2; }
+.clt-dpad .clt-button:nth-child(3) { grid-column: 2; grid-row: 2; }
+.clt-dpad .clt-button:nth-child(4) { grid-column: 3; grid-row: 2; }
+
+.clt-action-group,
+.clt-decision-group {
+  gap: 4px;
+}
+
+.clt-button--danger {
+  border-color: #9d6946;
+  color: #edc2a0;
+}
+
+.clt-button--confirm {
+  min-width: 58px;
+  border-color: #d0a957;
+  background: linear-gradient(180deg, #8c682f 0%, #5c421e 100%);
+  color: #fff0c2;
+}
+
+@media (max-width: 700px) {
+  .control-layout-toolbar {
+    gap: 5px;
+    padding: 6px 7px 7px;
+  }
+
+  .clt-heading {
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .clt-selection {
+    column-gap: 5px;
+  }
+
+  .clt-selected-name { max-width: 130px; font-size: 17px; }
+  .clt-position { font-size: 12px; }
+  .clt-kicker { font-size: 10px; }
+  .clt-adjustments { gap: 4px; }
+  .clt-group-label { font-size: 11px; }
+  .clt-button { height: 23px; padding-inline: 5px; font-size: 13px; }
+  .clt-button--toggle { min-width: 64px; }
+  .clt-actions { gap: 4px; }
+  .clt-action-group, .clt-decision-group { gap: 3px; }
+  .clt-nudge-group { gap: 3px; }
+  .clt-dpad { grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 19px); }
+  .clt-dpad .clt-button { width: 22px; min-width: 22px; height: 19px; }
+}
+
+@media (max-width: 520px) {
+  .control-layout-toolbar {
+    right: 5px;
+    bottom: max(5px, env(safe-area-inset-bottom));
+    left: 5px;
+    gap: 4px;
+    padding: 5px 6px 6px;
+  }
+
+  .clt-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .clt-adjustments {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .clt-actions {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .clt-action-group {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+  }
+
+  .clt-decision-group {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clt-button { transition: none; }
+}

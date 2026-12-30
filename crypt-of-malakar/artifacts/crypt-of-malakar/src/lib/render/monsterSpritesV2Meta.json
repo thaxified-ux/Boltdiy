@@ -1,0 +1,58 @@
+{
+ "wolf": {
+  "cw": 36,
+  "ch": 21,
+  "counts": {
+   "down": 7,
+   "right": 5,
+   "up": 8,
+   "atk": 5,
+   "hurt": 3,
+   "death": 6
+  },
+  "fps": 10,
+  "standing_height_game_px": 18
+ },
+ "boar": {
+  "cw": 28,
+  "ch": 21,
+  "counts": {
+   "down": 7,
+   "right": 6,
+   "up": 6,
+   "atk": 5,
+   "hurt": 3,
+   "death": 6
+  },
+  "fps": 10,
+  "standing_height_game_px": 18
+ },
+ "ogre": {
+  "cw": 68,
+  "ch": 72,
+  "counts": {
+   "down": 8,
+   "right": 8,
+   "up": 8,
+   "atk": 7,
+   "hurt": 3,
+   "death": 6
+  },
+  "fps": 8,
+  "standing_height_game_px": 30
+ },
+ "wisp": {
+  "cw": 33,
+  "ch": 27,
+  "counts": {
+   "down": 6,
+   "right": 6,
+   "up": 8,
+   "atk": 6,
+   "hurt": 3,
+   "death": 5
+  },
+  "fps": 8,
+  "standing_height_game_px": 15
+ }
+}

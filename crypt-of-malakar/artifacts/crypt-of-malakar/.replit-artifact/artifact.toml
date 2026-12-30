@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Crypt of Malakar"
+description = "A GBA-inspired touchscreen action RPG with procedural crypts, monsters, loot, equipment, bosses, and a chiptune soundtrack."
+version = "1.0.0"
+id = "artifacts/crypt-of-malakar"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25725
+
+[services.development]
+run = "pnpm --filter @workspace/crypt-of-malakar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/crypt-of-malakar", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/crypt-of-malakar/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25725"
+BASE_PATH = "/"
