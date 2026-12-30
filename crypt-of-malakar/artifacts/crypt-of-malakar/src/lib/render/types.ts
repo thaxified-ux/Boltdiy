@@ -73,6 +73,9 @@ export type SpriteEnemy = {
   ogreSlamFlashT?: number;
   guardianWindup?: number;
   chargeWindup?: number;
+  chargeT?: number;
+  wolfRecoverT?: number;
+  ogreRecoverT?: number;
   chargeX?: number;
   chargeY?: number;
   hitFlashT?: number;

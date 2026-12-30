@@ -264,7 +264,7 @@ test("browser renders sword-aligned and unarmed armor galleries in all direction
   try {
     browser = await chromium.launch({
       headless: true,
-      executablePath: "/repl/tools/bin/chromium",
+      executablePath: process.env.CHROMIUM_PATH ?? "/repl/tools/bin/chromium",
       args: ["--no-sandbox"],
     });
     const page = await browser.newPage({

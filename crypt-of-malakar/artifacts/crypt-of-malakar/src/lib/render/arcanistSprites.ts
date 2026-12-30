@@ -4,6 +4,9 @@ import {
   CHARACTER_CELL_WIDTH,
   drawCharacterCell,
   drawCharacterShadow,
+  HERO_SHADOW_RADIUS_X,
+  HERO_SHADOW_RADIUS_Y,
+  HERO_SPRITE_SCALE,
 } from "./characterSprites";
 import {
   ARCANIST_SKILL_ANIMATION_DURATIONS,
@@ -307,7 +310,7 @@ export function drawArcanistHeroLayers(
         nightTint: input.nightTint,
         whiteFlash: input.whiteFlash,
         imageSmoothing: false,
-        ...(shadow ? { shadowRadiusX: 5.5, shadowRadiusY: 2.2 } : {}),
+        ...(shadow ? { shadowRadiusX: HERO_SHADOW_RADIUS_X, shadowRadiusY: HERO_SHADOW_RADIUS_Y } : {}),
       },
     );
   };
@@ -415,7 +418,7 @@ export function drawArcanistWorldEffects(
   cameraX: number,
   cameraY: number,
 ) {
-  const scale = 19.8 / CHARACTER_CELL_HEIGHT;
+  const scale = HERO_SPRITE_SCALE;
   for (const effect of (state.arcanistEffects ?? []) as ArcanistVisualEffect[]) {
     drawEffect(
       ctx,
@@ -440,7 +443,7 @@ export function drawArcanistBurn(
 ) {
   const burn = burns?.[enemy.id];
   if (!burn || burn.remaining <= 0) return;
-  drawEffect(ctx, "fireball-burn", enemy.x, enemy.y, burn.animationTime, cameraX, cameraY, 19.8 / CHARACTER_CELL_HEIGHT);
+  drawEffect(ctx, "fireball-burn", enemy.x, enemy.y, burn.animationTime, cameraX, cameraY, HERO_SPRITE_SCALE);
 }
 
 export function drawArcanistProjectile(
@@ -465,7 +468,7 @@ export function drawArcanistProjectile(
   const life = shot.life ?? shot.maxLife ?? 0;
   const elapsed = Math.max(0, (shot.maxLife ?? life) - life);
   const frame = Math.floor(elapsed / 0.06) % frames;
-  const scale = 19.8 / CHARACTER_CELL_HEIGHT *
+  const scale = HERO_SPRITE_SCALE *
     (kind === "fireball" ? 0.3 + 0.7 * Math.min(1, elapsed / 0.14) : 1);
   ctx.save();
   ctx.translate(x, y);

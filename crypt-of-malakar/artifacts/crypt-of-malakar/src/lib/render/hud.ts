@@ -679,20 +679,27 @@ function drawStairOpenBanner(
 export function drawScreenOverlay(
   ctx: CanvasRenderingContext2D,
   message: string,
+  strength = 1,
 ) {
+  if (strength <= 0) return;
   const viewWidth = getGameViewWidth();
-  ctx.fillStyle = "rgba(0,0,0,0.65)";
+  // The words sit above the middle of the view, where the hero is.
+  const titleY = Math.round(GBA_H * 0.3);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, strength);
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
   ctx.fillRect(0, 0, viewWidth, GBA_H);
   const cleanMessage = formatVt323Text(message);
   setCanvasUiFont(ctx, 8);
   const width = ctx.measureText(cleanMessage).width;
   ctx.fillStyle = "#000";
-  ctx.fillText(cleanMessage, (viewWidth - width) / 2 + 1, 76);
+  ctx.fillText(cleanMessage, (viewWidth - width) / 2 + 1, titleY + 1);
   ctx.fillStyle = message === "YOU DIED" ? PAL.blood : PAL.gold;
-  ctx.fillText(cleanMessage, (viewWidth - width) / 2, 75);
+  ctx.fillText(cleanMessage, (viewWidth - width) / 2, titleY);
   setCanvasUiFont(ctx, 4.2);
   const prompt = "TAP RETRY TO TRY AGAIN";
   const promptWidth = ctx.measureText(prompt).width;
   ctx.fillStyle = PAL.uiText;
-  ctx.fillText(formatVt323Text(prompt), (viewWidth - promptWidth) / 2, 100);
+  ctx.fillText(formatVt323Text(prompt), (viewWidth - promptWidth) / 2, titleY + 16);
+  ctx.restore();
 }

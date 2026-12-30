@@ -16,6 +16,29 @@ export function setGameViewHeight(height: number) {
   GBA_H = Math.max(DEFAULT_GAME_VIEW_HEIGHT, Math.min(512, Math.round(height)));
 }
 
+/** Device pixels the scene buffer spends on each logical game pixel. */
+let sceneRenderScale = 1;
+export const MAX_SCENE_RENDER_SCALE = 4;
+
+export function getSceneRenderScale() {
+  return sceneRenderScale;
+}
+
+export function setSceneRenderScale(scale: number) {
+  sceneRenderScale = Math.max(1, Math.min(MAX_SCENE_RENDER_SCALE, Math.round(scale)));
+}
+
+/** The smallest whole scale that covers the screen, so text and sprites stay sharp. */
+export function pickSceneRenderScale(cssWidth: number, devicePixelRatio: number) {
+  const wanted = Math.ceil((cssWidth * devicePixelRatio) / activeGameViewWidth - 0.05);
+  return Math.max(1, Math.min(MAX_SCENE_RENDER_SCALE, Number.isFinite(wanted) ? wanted : 1));
+}
+
+/** Rounds a logical coordinate to the nearest pixel the scene can really show. */
+export function snapToScenePixel(value: number) {
+  return Math.round(value * sceneRenderScale) / sceneRenderScale;
+}
+
 export const TILE = 16;
 export const BOSS_CHEST_CLOSED = 10;
 export const BOSS_CHEST_OPEN = 11;

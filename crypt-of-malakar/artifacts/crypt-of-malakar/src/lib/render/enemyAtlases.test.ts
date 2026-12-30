@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import {
   beginEnemyAtlasDeath,
@@ -37,7 +37,7 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
       getEnemyAtlasDefinition("skeleton").fps,
       getEnemyAtlasDefinition("skeleton").standingHeight,
     ],
-    [58, 29, 8, 18],
+    [64, 32, 8, 20],
   );
   assert.deepEqual(
     [
@@ -46,7 +46,7 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
       getEnemyAtlasDefinition("goblin").fps,
       getEnemyAtlasDefinition("goblin").standingHeight,
     ],
-    [58, 29, 8, 18],
+    [64, 32, 8, 20],
   );
   assert.deepEqual(
     getEnemyAtlasDefinition("skeleton").counts,
@@ -58,15 +58,15 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
   );
   assert.deepEqual(
     getEnemyAtlasDefinition("slime").counts,
-    { idle: 4, run: 6, jump: 3, attack: 9, attack2: 7, hurt: 4, death: 9 },
+    { idle: 4, run: 6, jump: 3, attack: 9, attack2: 7, hurt: 4, death: 8 },
   );
   assert.deepEqual(
     getEnemyAtlasDefinition("bat").counts,
     { idle: 4, run: 6, attack: 7, attack2: 12, hurt: 4, death: 10, magicBullet: 4 },
   );
   assert.deepEqual(getEnemyAtlasDefinition("knight").counts, {
-    idle: 4, run: 8, jump: 3, attack: 7, attack2: 6, hurt: 5, death: 5,
-    shieldUp: 4, deflect: 4,
+    idle: 4, run: 8, jump: 3, attack: 7, attack2: 6, hurt: 4, death: 4,
+    shieldUp: 5, deflect: 5,
   });
   assert.deepEqual(getEnemyAtlasDefinition("advancedGoblin").counts, {
     idle: 6, run: 8, jump: 3, attack: 5, attack2: 6, hurt: 4, death: 10,
@@ -79,17 +79,17 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
     magicBullet: 4,
   });
   assert.deepEqual(TINY_FANTASY_SIZE_SCALE, {
-    goblin: 1, skeleton: 1, slime: 1, eye: 1,
+    goblin: 1, skeleton: 1, boneArcher: 1, slime: 1, eye: 1,
     knight: 1, advancedGoblin: 1, eliteGoblin: 1, warlock: 1.5,
   });
   assert.equal(
     getEnemyAtlasDefinition("warlock").url,
-    "/enemies/tiny-fantasy/Warlock-Sheet-90.png",
+    "/enemies/tiny-fantasy/Warlock.png",
   );
-  assert.equal(getEnemyAtlasDefinition("skeleton").url, "/enemies/tiny-fantasy/Skeleton-Sheet-90.png");
-  assert.equal(getEnemyAtlasDefinition("goblin").url, "/enemies/tiny-fantasy/BasicGoblin-Sheet-90.png");
-  assert.equal(getEnemyAtlasDefinition("slime").url, "/enemies/tiny-fantasy/Slime-Sheet-90.png");
-  assert.equal(getEnemyAtlasDefinition("bat").url, "/enemies/tiny-fantasy/Eye-Sheet-90.png");
+  assert.equal(getEnemyAtlasDefinition("skeleton").url, "/enemies/tiny-fantasy/Skeleton.png");
+  assert.equal(getEnemyAtlasDefinition("goblin").url, "/enemies/tiny-fantasy/BasicGoblin.png");
+  assert.equal(getEnemyAtlasDefinition("slime").url, "/enemies/tiny-fantasy/Slime.png");
+  assert.equal(getEnemyAtlasDefinition("bat").url, "/enemies/tiny-fantasy/Eye.png");
 
   assert.deepEqual(
     [
@@ -109,7 +109,7 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
       getEnemyAtlasDefinition("boar").standingHeight,
       getEnemyAtlasDefinition("boar").counts,
     ],
-    [28, 21, 10, 18, { down: 7, right: 6, up: 6, attack: 5, hurt: 3, death: 6 }],
+    [28, 21, 10, 18, { down: 7, right: 6, up: 6, attack: 5, hurt: 3, death: 5 }],
   );
   assert.deepEqual(
     [
@@ -119,7 +119,7 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
       getEnemyAtlasDefinition("ogre").standingHeight,
       getEnemyAtlasDefinition("ogre").counts,
     ],
-    [68, 72, 8, 30, { down: 8, right: 8, up: 8, attack: 7, hurt: 3, death: 6 }],
+    [68, 72, 8, 30, { down: 8, right: 8, up: 8, attack: 6, hurt: 3, death: 6 }],
   );
   assert.deepEqual(
     [
@@ -141,7 +141,7 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
     column: 2,
     flipX: true,
   });
-  assert.deepEqual(getMonsterAtlasFrame("skeleton", "attack", "right", 0.4), {
+  assert.deepEqual(getMonsterAtlasFrame("skeleton", "attack", "right", 0.25), {
     row: 3,
     column: 3,
     flipX: false,
@@ -151,12 +151,12 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
     column: 3,
     flipX: false,
   });
-  assert.deepEqual(getMonsterAtlasFrame("skeleton", "death", "left", 0.5), {
+  assert.deepEqual(getMonsterAtlasFrame("skeleton", "death", "left", 0.45), {
     row: 6,
     column: 4,
     flipX: true,
   });
-  assert.deepEqual(getMonsterAtlasFrame("bat", "attack", "up", 0.5), {
+  assert.deepEqual(getMonsterAtlasFrame("bat", "attack", "up", 0.35), {
     row: 2,
     column: 4,
     flipX: false,
@@ -167,13 +167,13 @@ test("Tiny Fantasy metadata maps native side-view animation rows and frame count
     flipX: false,
   });
   assert.deepEqual(getMonsterAtlasFrame("knight", "shieldUp", "right", 0.3), {
-    row: 7,
+    row: 5,
     column: 2,
     flipX: false,
   });
   assert.deepEqual(getMonsterAtlasFrame("knight", "deflect", "left", 0.3), {
-    row: 8,
-    column: 2,
+    row: 6,
+    column: 3,
     flipX: true,
   });
   assert.deepEqual(getMonsterAtlasFrame("bat", "magicBullet", "right", 0.3), {
@@ -203,35 +203,43 @@ test("the Knight uses its shield-up and deflect rows during its guard", () => {
 
 test("Tiny Fantasy sheets are installed and old goblin/skeleton sheets are removed", () => {
   const tinyAssets = [
-    ["BasicGoblin-Sheet-90.png", 490, 202],
-    ["Skeleton-Sheet-90.png", 778, 202],
-    ["Slime-Sheet-90.png", 562, 202],
-    ["Eye-Sheet-90.png", 734, 202],
-    ["Knight-Sheet-90.png", 490, 259],
-    ["AdvancedGoblin-Sheet-90.png", 605, 202],
-    ["EliteGoblin-Sheet-90.png", 677, 202],
+    ["BasicGoblin.png", "goblin"],
+    ["Skeleton.png", "skeleton"],
+    ["BoneArcher.png", "boneArcher"],
+    ["Slime.png", "slime"],
+    ["Eye.png", "bat"],
+    ["Knight.png", "knight"],
+    ["AdvancedGoblin.png", "advancedGoblin"],
+    ["EliteGoblin.png", "eliteGoblin"],
+    ["Warlock.png", "warlock"],
   ] as const;
   const assetDir = new URL("../../../public/enemies/tiny-fantasy/", import.meta.url);
-  for (const [filename, width, height] of tinyAssets) {
+  for (const [filename, kind] of tinyAssets) {
+    const { url, cellWidth, cellHeight, rows, counts } = getEnemyAtlasDefinition(kind);
+    assert.equal(url, `/enemies/tiny-fantasy/${filename}`);
     const png = readFileSync(new URL(filename, assetDir));
-    assert.equal(png.readUInt32BE(16), width, `${filename} width`);
-    assert.equal(png.readUInt32BE(20), height, `${filename} height`);
     assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
+    // Every named frame has to exist on the sheet.
+    assert.ok(png.readUInt32BE(16) >= Math.max(...Object.values(counts)) * cellWidth, `${filename} width`);
+    assert.ok(png.readUInt32BE(20) >= (Math.max(...Object.values(rows)) + 1) * cellHeight, `${filename} height`);
   }
-  assert.equal(getEnemyAtlasDefinition("knight").url, "/enemies/tiny-fantasy/Knight-Sheet-90.png");
-  assert.equal(getEnemyAtlasDefinition("advancedGoblin").url, "/enemies/tiny-fantasy/AdvancedGoblin-Sheet-90.png");
-  assert.equal(getEnemyAtlasDefinition("eliteGoblin").url, "/enemies/tiny-fantasy/EliteGoblin-Sheet-90.png");
+  assert.ok(readdirSync(assetDir).every((name) => !name.includes("-Sheet-90")));
 });
+
+const columnOf = (kind: Parameters<typeof getMonsterAtlasFrame>[0], pose: ReturnType<typeof getEnemyAtlasAnimation>) => {
+  assert.ok(pose);
+  return getMonsterAtlasFrame(kind, pose.animation, "down", pose.elapsed).column;
+};
 
 test("Tiny Fantasy idle and run rows animate; side-facing art mirrors only to the left", () => {
   const enemy = makeEnemy("goblin");
+  enemy.id = 7;
+  enemy.atkCd = 5;
   assert.equal(getEnemyAtlasAnimation(enemy, 0, false)?.animation, "idle");
-  assert.equal(getEnemyAtlasAnimation(enemy, 0.4, false)?.animation, "idle");
   assert.equal(getEnemyAtlasAnimation(enemy, 0.4, false)?.elapsed, 0.4);
   assert.equal(getEnemyAtlasAnimation(enemy, 1, true)?.animation, "run");
   assert.equal(getEnemyAtlasAnimation(enemy, 1, true)?.elapsed, 0);
-  assert.equal(getEnemyAtlasAnimation(enemy, 1.1, true)?.elapsed, 0.1);
-  assert.ok(Math.abs((getEnemyAtlasAnimation(enemy, 1.2, true)?.elapsed ?? 0) - 0.2) < 1e-9);
+  assert.ok(Math.abs((getEnemyAtlasAnimation(enemy, 1.1, true)?.elapsed ?? 0) - 0.1) < 1e-9);
   assert.equal(getEnemyAtlasAnimation(enemy, 1.3, false)?.animation, "idle");
   assert.equal(getMonsterAtlasFrame("goblin", "idle", "down", 0.2).row, 0);
   assert.equal(getMonsterAtlasFrame("goblin", "walk", "right", 0.2).column, 1);
@@ -239,57 +247,91 @@ test("Tiny Fantasy idle and run rows animate; side-facing art mirrors only to th
   assert.equal(getMonsterAtlasFrame("goblin", "run", "left", 0.4).flipX, true);
 });
 
-test("attack row winds up from the existing attack cooldown and reaches strike frame on hit", () => {
-  const enemy = makeEnemy("skeleton");
-  enemy.atkCd = 0.55;
-  const opening = getEnemyAtlasAnimation(enemy, 1, false, 10);
-  assert.equal(opening?.animation, "attack");
-  assert.ok(Math.abs((opening?.elapsed ?? 0) - 0.075) < 1e-9);
+test("every kind walks from the ground it covers, even when the AI does not flag it", () => {
+  for (const kind of ["slime", "knight", "wolf", "ogre"] as const) {
+    const enemy = makeEnemy(kind);
+    enemy.atkCd = 5;
+    const sideView = getEnemyAtlasDefinition(kind).sideView;
+    const columns = new Set<number>();
+    for (let frame = 0; frame < 60; frame += 1) {
+      enemy.x += 0.5;
+      const pose = getEnemyAtlasAnimation(enemy, frame / 60, false, 80, 60);
+      if (frame > 0) assert.equal(pose?.animation, sideView ? "run" : "walk", kind);
+      columns.add(columnOf(kind, pose));
+      // Drawing twice in one frame must not hurry the feet.
+      assert.equal(getEnemyAtlasAnimation(enemy, frame / 60, false, 80, 60)?.elapsed, pose?.elapsed);
+    }
+    assert.ok(columns.size >= 4, `${kind} strides`);
+  }
+});
 
-  enemy.atkCd = 0.3;
-  const windup = getEnemyAtlasAnimation(enemy, 1.25, false, 10);
+test("a melee swing winds up on the cooldown, lands with the hit and follows through", () => {
+  const enemy = makeEnemy("skeleton");
+  enemy.atkCd = 0.5;
+  assert.equal(getEnemyAtlasAnimation(enemy, 1, false, 10)?.animation, "idle");
+  enemy.atkCd = 0.1;
+  const windup = getEnemyAtlasAnimation(enemy, 1.4, false, 10);
   assert.equal(windup?.animation, "attack");
-  assert.ok(Math.abs((windup?.elapsed ?? 0) - 0.325) < 1e-9);
+  assert.ok(columnOf("skeleton", windup) < 2, "still winding up");
+  assert.ok((windup?.lunge ?? 0) < 0, "leans back first");
 
   enemy.atkCd = 0.9;
-  const strike = getEnemyAtlasAnimation(enemy, 1.3, false, 10);
+  const strike = getEnemyAtlasAnimation(enemy, 1.5, false, 10);
   assert.equal(strike?.animation, "attack");
-  assert.equal(strike?.elapsed, 0.625);
-  assert.equal(getEnemyAtlasAnimation(enemy, 1.36, false, 10)?.animation, "idle");
+  assert.equal(columnOf("skeleton", strike), 2, "the blow shows on the frame it lands");
+  assert.ok((strike?.lunge ?? 0) > 0);
+  enemy.atkCd = 0.8;
+  assert.ok(columnOf("skeleton", getEnemyAtlasAnimation(enemy, 1.6, false, 10)) > 2);
+  enemy.atkCd = 0.5;
+  assert.equal(getEnemyAtlasAnimation(enemy, 1.9, false, 10)?.animation, "idle");
 });
 
-test("Tiny Fantasy attack 2 is used occasionally without changing cooldown timing", () => {
+test("every third swing uses the second attack without changing cooldown timing", () => {
   const enemy = makeEnemy("goblin");
-  enemy.atkCd = 0.2;
-  assert.equal(getEnemyAtlasAnimation(enemy, 1, false, 10)?.animation, "attack");
-  enemy.atkCd = 0.4;
-  assert.equal(getEnemyAtlasAnimation(enemy, 2, false, 10)?.animation, "attack");
-  enemy.atkCd = 0.6;
-  const alternate = getEnemyAtlasAnimation(enemy, 3, false, 10);
-  assert.equal(alternate?.animation, "attack2");
-  assert.equal(enemy.atkCd, 0.6);
-  assert.equal(getMonsterAtlasFrame("goblin", "attack2", "right", 1).column, 5);
+  const swings: string[] = [];
+  let time = 1;
+  for (let swing = 0; swing < 6; swing += 1) {
+    enemy.atkCd = 0.05;
+    const windup = getEnemyAtlasAnimation(enemy, time, false, 10)?.animation;
+    enemy.atkCd = 1;
+    const strike = getEnemyAtlasAnimation(enemy, time + 0.05, false, 10)?.animation;
+    assert.equal(strike, windup, "one swing keeps one animation");
+    assert.equal(enemy.atkCd, 1);
+    swings.push(String(strike));
+    enemy.atkCd = 0.4;
+    getEnemyAtlasAnimation(enemy, time + 0.65, false, 10);
+    time += 1;
+  }
+  assert.deepEqual(swings, ["attack", "attack", "attack2", "attack", "attack", "attack2"]);
 });
 
-test("bone archer uses the Skeleton attack row while its existing aim telegraph is active", () => {
+test("bone archers draw across their whole aim and loose when it ends", () => {
   const archer = makeEnemy("boneArcher");
-  archer.aimT = 0.4;
-  const pose = getEnemyAtlasAnimation(archer, 1, false, 80);
-  assert.equal(pose?.animation, "attack");
-  assert.ok((pose?.elapsed ?? 0) > 0);
-  assert.equal(getMonsterAtlasFrame("boneArcher", "attack", "right", pose?.elapsed ?? 0).row, 3);
-  assert.equal(archer.aimT, 0.4);
+  const columns: number[] = [];
+  let time = 1;
+  for (const aimT of [0.78, 0.6, 0.4, 0.2, 0.02]) {
+    archer.aimT = aimT;
+    const pose = getEnemyAtlasAnimation(archer, time, false, 80);
+    assert.equal(pose?.animation, "attack");
+    columns.push(columnOf("boneArcher", pose));
+    time += 0.19;
+  }
+  assert.deepEqual(columns, [...columns].sort((a, b) => a - b));
+  assert.equal(columns[0], 0);
+  assert.equal(columns.at(-1), 4, "fully drawn just before release");
+  archer.aimT = undefined;
+  assert.equal(columnOf("boneArcher", getEnemyAtlasAnimation(archer, time, false, 80)), 5);
+  assert.equal(getEnemyAtlasAnimation(archer, time + 0.4, false, 80)?.animation, "idle");
 });
 
 test("attack animation reach is kind-specific without changing enemy combat state", () => {
   const cases = [
     ["skeleton", 12],
-    ["boneArcher", 12],
     ["goblin", 12],
     ["slime", 12],
     ["bat", 12],
     ["wolf", 14],
-    ["boar", 14],
+    ["boar", 22],
     ["ogre", 20],
     ["wisp", 12],
   ] as const;
@@ -297,9 +339,7 @@ test("attack animation reach is kind-specific without changing enemy combat stat
     const enemy = makeEnemy(kind);
     enemy.atkCd = 0.1;
     assert.equal(getEnemyAtlasAnimation(enemy, 1, false, reach)?.animation, "attack", `${kind} at reach`);
-    const idleAnimation = ["skeleton", "boneArcher", "goblin", "slime", "bat"].includes(kind)
-      ? "idle"
-      : "walk";
+    const idleAnimation = ["skeleton", "goblin", "slime", "bat"].includes(kind) ? "idle" : "walk";
     assert.equal(
       getEnemyAtlasAnimation(enemy, 1.01, false, reach + 0.1)?.animation,
       idleAnimation,
@@ -308,54 +348,80 @@ test("attack animation reach is kind-specific without changing enemy combat stat
     assert.equal(enemy.atkCd, 0.1);
     assert.equal(enemy.hp, 10);
   }
+  // Ranged kinds only attack from their own telegraphs.
+  for (const kind of ["boneArcher", "warlock"] as const) {
+    const enemy = makeEnemy(kind);
+    assert.equal(getEnemyAtlasAnimation(enemy, 1, false, 5)?.animation, "idle", kind);
+  }
 });
 
-test("Wolf lunge and Boar charge telegraphs hold matching atlas attack poses", () => {
+test("Wolves crouch, leap and land; Boars paw the ground before charging", () => {
   const wolf = makeEnemy("wolf");
-  wolf.wolfLungeWindup = 0.4;
-  assert.equal(getMonsterAtlasFrame(
-    "wolf",
-    getEnemyAtlasAnimation(wolf, 1)?.animation ?? "walk",
-    "down",
-    getEnemyAtlasAnimation(wolf, 1)?.elapsed ?? 0,
-  ).column, 1);
+  wolf.wolfLungeWindup = 0.6;
+  assert.equal(columnOf("wolf", getEnemyAtlasAnimation(wolf, 1)), 0);
+  wolf.wolfLungeWindup = 0.1;
+  assert.equal(columnOf("wolf", getEnemyAtlasAnimation(wolf, 1.5)), 1);
   wolf.wolfLungeWindup = undefined;
-  wolf.wolfLungeT = 0.4;
-  assert.equal(getMonsterAtlasFrame(
-    "wolf",
-    getEnemyAtlasAnimation(wolf, 1.1)?.animation ?? "walk",
-    "down",
-    getEnemyAtlasAnimation(wolf, 1.1)?.elapsed ?? 0,
-  ).column, getEnemyAtlasDefinition("wolf").counts.attack - 1);
+  wolf.wolfLungeT = 0.6;
+  assert.equal(columnOf("wolf", getEnemyAtlasAnimation(wolf, 1.6)), 2);
+  wolf.wolfLungeT = 0.1;
+  assert.equal(columnOf("wolf", getEnemyAtlasAnimation(wolf, 2.1)), 3);
+  wolf.wolfLungeT = undefined;
+  wolf.wolfRecoverT = 0.3;
+  assert.equal(columnOf("wolf", getEnemyAtlasAnimation(wolf, 2.2)), 4);
 
   const boar = makeEnemy("boar");
-  boar.chargeWindup = 0.4;
-  const boarPose = getEnemyAtlasAnimation(boar, 2);
-  assert.equal(boarPose?.animation, "attack");
-  assert.equal(getMonsterAtlasFrame("boar", "attack", "down", boarPose?.elapsed ?? 0).column, 0);
+  const pawing = new Set<number>();
+  for (let step = 0; step < 34; step += 1) {
+    boar.chargeWindup = 0.68 - step / 50;
+    const pose = getEnemyAtlasAnimation(boar, 2 + step / 50);
+    assert.equal(pose?.animation, "attack");
+    pawing.add(columnOf("boar", pose));
+  }
+  assert.deepEqual([...pawing].sort(), [0, 4]);
 });
 
-test("Ogre slam attack pose advances across its configured windup", () => {
+test("Ogre slam raises the club for the whole windup and lands as it ends", () => {
   const ogre = makeEnemy("ogre");
-  ogre.ogreSlamT = 0.4;
-  const pose = getEnemyAtlasAnimation(ogre, 3);
-  assert.equal(pose?.animation, "attack");
-  assert.ok(Math.abs((pose?.elapsed ?? 0) - (7 / 8) / 2) < 1e-9);
+  ogre.ogreSlamT = 0.8;
+  assert.equal(columnOf("ogre", getEnemyAtlasAnimation(ogre, 3)), 0);
+  ogre.ogreSlamT = 0.05;
+  assert.equal(columnOf("ogre", getEnemyAtlasAnimation(ogre, 3.75)), 1);
+  ogre.ogreSlamT = undefined;
+  ogre.atkCd = 2;
+  assert.equal(columnOf("ogre", getEnemyAtlasAnimation(ogre, 3.8)), 2);
 });
 
-test("hurt row uses the existing white-flash interval", () => {
+test("hurt row starts with the white flash and plays out while the enemy recoils", () => {
   const enemy = makeEnemy();
+  enemy.atkCd = 5;
+  enemy.hurtT = 0.2;
   enemy.hitFlashT = ENEMY_HIT_FLASH_MS / 1000;
-  assert.deepEqual(getEnemyAtlasAnimation(enemy, 2), {
-    animation: "hurt",
-    elapsed: 0,
-    opacity: 1,
-  });
-  enemy.hitFlashT = 0.04;
-  assert.equal(getEnemyAtlasAnimation(enemy, 2.04)?.animation, "hurt");
-  assert.equal(getMonsterAtlasFrame("skeleton", "hurt", "down", 0.15).column, 1);
+  const flash = getEnemyAtlasAnimation(enemy, 2);
+  assert.equal(flash?.animation, "hurt");
+  assert.equal(flash?.elapsed, 0);
+  assert.equal(flash?.opacity, 1);
   enemy.hitFlashT = 0;
-  assert.equal(getEnemyAtlasAnimation(enemy, 2.08)?.animation, "idle");
+  enemy.hurtT = 0.05;
+  const recoil = getEnemyAtlasAnimation(enemy, 2.15);
+  assert.equal(recoil?.animation, "hurt");
+  assert.ok(columnOf("skeleton", recoil) >= 2);
+  enemy.hurtT = 0;
+  assert.equal(getEnemyAtlasAnimation(enemy, 2.25)?.animation, "idle");
+});
+
+test("Warlocks fade out before they blink and fade back in", () => {
+  const warlock = makeEnemy("warlock");
+  warlock.bossTelegraphKind = "ripple";
+  warlock.bossTelegraphT = 0.48;
+  assert.ok((getEnemyAtlasAnimation(warlock, 1)?.opacity ?? 0) > 0.95);
+  warlock.bossTelegraphT = 0.12;
+  assert.ok((getEnemyAtlasAnimation(warlock, 1.36)?.opacity ?? 1) < 0.3);
+  warlock.bossTelegraphKind = undefined;
+  warlock.bossTelegraphT = undefined;
+  warlock.x += 90;
+  assert.equal(getEnemyAtlasAnimation(warlock, 1.5)?.opacity, 0);
+  assert.equal(getEnemyAtlasAnimation(warlock, 1.8)?.opacity, 1);
 });
 
 test("atlased enemies stay out of combat while their death row holds and fades", () => {
@@ -372,7 +438,8 @@ test("atlased enemies stay out of combat while their death row holds and fades",
       getMonsterAtlasFrame(kind, "death", "down", 9).column,
       definition.counts.death - 1,
     );
-    const fadeStart = definition.counts.death / definition.fps + 0.18;
+    const fadeStart =
+      definition.counts.death / (definition.animationFps?.death ?? definition.fps) + 0.18;
     assert.ok(
       Math.abs((getEnemyAtlasDeathProgress(enemy, 4 + fadeStart)?.opacity ?? 0) - 1) < 1e-9,
     );
@@ -397,8 +464,8 @@ test("Tiny Fantasy frames draw at native scale with crisp pixels, feet anchors a
   const ellipseCalls: number[][] = [];
   class StubImage {
     complete = true;
-    naturalWidth = 778;
-    naturalHeight = 202;
+    naturalWidth = 832;
+    naturalHeight = 224;
     src = "";
   }
   Object.defineProperty(globalThis, "Image", {
@@ -423,7 +490,7 @@ test("Tiny Fantasy frames draw at native scale with crisp pixels, feet anchors a
     skeleton.x = 20.6;
     skeleton.y = 30.4;
     assert.equal(drawEnemyAtlasAnimation(ctx, skeleton, "walk", 0), true);
-    assert.deepEqual(drawCalls[0]?.slice(1), [0, 29, 58, 29, -8, 1, 58, 29]);
+    assert.deepEqual(drawCalls[0]?.slice(1), [0, 32, 64, 32, -11, -2, 64, 32]);
     assert.equal(ctx.imageSmoothingEnabled, false);
     assert.ok(ellipseCalls[0]?.slice(0, 5).every(Number.isInteger));
 
@@ -431,11 +498,11 @@ test("Tiny Fantasy frames draw at native scale with crisp pixels, feet anchors a
     goblin.x = 20.6;
     goblin.y = 30.4;
     assert.equal(drawEnemyAtlasAnimation(ctx, goblin, "walk", 0), true);
-    assert.deepEqual(drawCalls[1]?.slice(1), [0, 29, 58, 29, -8, 1, 58, 29]);
+    assert.deepEqual(drawCalls[1]?.slice(1), [0, 32, 64, 32, -11, -2, 64, 32]);
 
     for (const [kind, url] of [
-      ["slime", "/enemies/tiny-fantasy/Slime-Sheet-90.png"],
-      ["bat", "/enemies/tiny-fantasy/Eye-Sheet-90.png"],
+      ["slime", "/enemies/tiny-fantasy/Slime.png"],
+      ["bat", "/enemies/tiny-fantasy/Eye.png"],
     ] as const) {
       const enemy = makeEnemy(kind);
       assert.equal(drawEnemyAtlasAnimation(ctx, enemy, "idle", 0), true);
@@ -470,8 +537,8 @@ test("walk animation keeps advancing when the renderer creates screen-space copi
   const originalImageDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Image");
   class StubImage {
     complete = true;
-    naturalWidth = 778;
-    naturalHeight = 202;
+    naturalWidth = 832;
+    naturalHeight = 224;
     src = "";
   }
   Object.defineProperty(globalThis, "Image", {
@@ -512,7 +579,7 @@ test("walk animation keeps advancing when the renderer creates screen-space copi
         enemy,
       );
     }
-    assert.deepEqual([...new Set(sourceCells)], [0, 58, 116, 174]);
+    assert.deepEqual([...new Set(sourceCells)], [0, 64, 128, 192]);
   } finally {
     if (originalImageDescriptor) {
       Object.defineProperty(globalThis, "Image", originalImageDescriptor);

@@ -5,6 +5,8 @@ import {
   CHARACTER_CELL_WIDTH,
   drawCharacterCell,
   drawCharacterShadow,
+  HERO_SHADOW_RADIUS_X,
+  HERO_SHADOW_RADIUS_Y,
 } from "./characterSprites";
 import {
   getTintedHeroLayer,
@@ -540,7 +542,7 @@ function drawSwordCell(
       nightTint: input.nightTint,
       whiteFlash: input.whiteFlash,
       imageSmoothing: false,
-      ...(options.drawShadow ? { shadowRadiusX: 5.5, shadowRadiusY: 2.2 } : {}),
+      ...(options.drawShadow ? { shadowRadiusX: HERO_SHADOW_RADIUS_X, shadowRadiusY: HERO_SHADOW_RADIUS_Y } : {}),
     },
   );
 }

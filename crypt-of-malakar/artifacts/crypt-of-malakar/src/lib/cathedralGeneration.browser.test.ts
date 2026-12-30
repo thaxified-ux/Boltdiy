@@ -126,7 +126,7 @@ test("D9-D12 generate Cathedral maps and render their tiles at phone viewports",
     for (const bossArt of [
       "/bosses/boss-reaper-idle.png",
       "/bosses/boss-reaper-rage.png",
-      "/enemies/tiny-fantasy/Warlock-Sheet-90.png",
+      "/enemies/tiny-fantasy/Warlock.png",
     ]) {
       const status = await page.evaluate(async (path) =>
         (await fetch(path)).status, bossArt);

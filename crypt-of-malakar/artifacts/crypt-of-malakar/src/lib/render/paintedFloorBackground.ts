@@ -1,8 +1,20 @@
 import type { RenderCacheLevel } from "./cache";
 import { createRenderSurface, floorLayerFingerprint } from "./cache";
 import { drawCryptFloorDecor } from "./cryptFloorDecor";
-import { GBA_H, getGameViewWidth, TILE } from "./constants";
+import { GBA_H, getGameViewWidth, snapToScenePixel, TILE } from "./constants";
 import type { Theme } from "./types";
+import {
+  drawCarpetTrim,
+  drawForest,
+  drawGroundDetail,
+  drawWallRims,
+  paintDirtPatches,
+  paintFlood,
+  paintLake,
+  paintUndergrowth,
+  pickGroundDetail,
+  WALL_RIMS,
+} from "./terrainPainter";
 import {
   CATHEDRAL_SCENERY_RUNNER,
   CATHEDRAL_SCENERY_WATER,
@@ -19,6 +31,7 @@ export const PAINTED_TILE_NAMES = [
   "wilds_path_dirt",
   "wilds_wall_top",
   "wilds_wall_face",
+  "wilds_trees",
   "cathedral_floor",
   "cathedral_floor_water",
   "cathedral_floor_runner",
@@ -70,6 +83,7 @@ const assets: PaintedAssets = {
   wilds_path_dirt: null,
   wilds_wall_top: null,
   wilds_wall_face: null,
+  wilds_trees: null,
   cathedral_floor: null,
   cathedral_floor_water: null,
   cathedral_floor_runner: null,
@@ -103,8 +117,10 @@ const CRYPT_REQUIRED: readonly PaintedTileName[] = [
 const WILDS_REQUIRED: readonly PaintedTileName[] = [
   "wilds_floor_grass",
   "wilds_floor_flowers",
+  "wilds_path_dirt",
   "wilds_wall_face",
   "wilds_wall_top",
+  "wilds_trees",
 ];
 const CATHEDRAL_REQUIRED: readonly PaintedTileName[] = [
   "cathedral_floor",
@@ -378,11 +394,11 @@ function drawEdgeShadows(
       const px = x * TILE * 2;
       const py = y * TILE * 2;
       if (isPaintedWallTile(level, x, y - 1, outdoor)) {
-        const gradient = ctx.createLinearGradient(px, py, px, py + 14);
-        gradient.addColorStop(0, "rgba(5,8,13,0.50)");
+        const gradient = ctx.createLinearGradient(px, py, px, py + 20);
+        gradient.addColorStop(0, "rgba(5,8,13,0.58)");
         gradient.addColorStop(1, "rgba(5,8,13,0)");
         ctx.fillStyle = gradient;
-        ctx.fillRect(px, py, TILE * 2, 14);
+        ctx.fillRect(px, py, TILE * 2, 20);
       }
       if (isPaintedWallTile(level, x - 1, y, outdoor)) {
         const gradient = ctx.createLinearGradient(px, py, px + 8, py);
@@ -457,24 +473,31 @@ function createPaintedSurface(
     const biome = paintedBiome(theme.biome ?? outdoor);
     if (biome === "wilds") {
       const grass = getAsset("wilds_floor_grass");
-      const flowers = getAsset("wilds_floor_flowers");
-      if (!grass || !flowers) return null;
+      const details = getAsset("wilds_floor_flowers");
+      const dirt = getAsset("wilds_path_dirt");
+      const trees = getAsset("wilds_trees");
+      if (!grass || !details || !dirt || !trees) return null;
+      const pattern = ctx.createPattern(grass, "repeat");
+      if (!pattern) return null;
       ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, width, height);
+      paintDirtPatches(ctx, level, dirt, hashPosition(level.w, level.h, 0x6d2b));
+      const sceneryAt = (x: number, y: number) => level.scenery?.[y * level.w + x] ?? 0;
+      const isForest = (x: number, y: number) => isPaintedWallTile(level, x, y, true);
+      const isWater = (x: number, y: number) =>
+        x >= 0 && y >= 0 && x < level.w && y < level.h && sceneryAt(x, y) === 1;
+      paintUndergrowth(ctx, level, isForest);
+      paintLake(ctx, level, isWater);
       for (let y = 0; y < level.h; y += 1) {
         for (let x = 0; x < level.w; x += 1) {
-          const px = x * TILE * 2;
-          const py = y * TILE * 2;
-          const wallLayer = getPaintedWallLayer(level, x, y, true);
-          if (wallLayer) {
-            const wall = getAsset(wallAssetName(biome, wallLayer, x, y));
-            if (!wall) return null;
-            ctx.drawImage(wall, px, py, TILE * 2, TILE * 2);
-          } else {
-            const floor = pickWildsGroundVariant(x, y) === "flowers" ? flowers : grass;
-            ctx.drawImage(floor, px, py, TILE * 2, TILE * 2);
-          }
+          if (isForest(x, y) || isWater(x, y)) continue;
+          const flowerBed = sceneryAt(x, y) === 4;
+          if (!flowerBed && pickWildsGroundVariant(x, y) !== "flowers") continue;
+          drawGroundDetail(ctx, details, pickGroundDetail(x, y, flowerBed), x, y);
         }
       }
+      drawForest(ctx, level, isForest, trees);
     } else {
       const floor = getAsset(biome === "cathedral" ? "cathedral_floor" : "crypt_floor");
       if (!floor) return null;
@@ -482,38 +505,48 @@ function createPaintedSurface(
       if (!pattern) return null;
       ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, width, height);
+      const rock = getAsset(biome === "cathedral" ? "cathedral_wall_top" : "crypt_wall_top");
+      const rockPattern = rock ? ctx.createPattern(rock, "repeat") : null;
+      if (!rockPattern) return null;
       for (let y = 0; y < level.h; y += 1) {
         for (let x = 0; x < level.w; x += 1) {
           const wallLayer = getPaintedWallLayer(level, x, y, false);
-          if (wallLayer) {
+          if (wallLayer === "top") {
+            ctx.fillStyle = rockPattern;
+            ctx.fillRect(x * TILE * 2, y * TILE * 2, TILE * 2, TILE * 2);
+          } else if (wallLayer) {
             const wall = getAsset(wallAssetName(biome, wallLayer, x, y));
             if (!wall) return null;
             ctx.drawImage(wall, x * TILE * 2, y * TILE * 2, TILE * 2, TILE * 2);
-          } else if (biome === "cathedral") {
-            const scenery = level.scenery?.[y * level.w + x] ?? 0;
-            const overlayName = scenery === CATHEDRAL_SCENERY_WATER
-              ? "cathedral_floor_water"
-              : scenery === CATHEDRAL_SCENERY_RUNNER
-                ? "cathedral_floor_runner"
-                : null;
-            if (overlayName) {
-              const overlay = getAsset(overlayName);
-              if (!overlay) return null;
-              ctx.drawImage(overlay, x * TILE * 2, y * TILE * 2, TILE * 2, TILE * 2);
-            } else {
-              // Keep the walkable floor distinct from the blue-black wall art.
-              ctx.save();
-              ctx.globalCompositeOperation = "screen";
-              ctx.fillStyle = "rgba(116, 164, 145, 0.24)";
-              ctx.fillRect(x * TILE * 2, y * TILE * 2, TILE * 2, TILE * 2);
-              ctx.restore();
-            }
           }
         }
       }
+      if (biome === "cathedral") {
+        const runner = getAsset("cathedral_floor_runner");
+        if (!runner) return null;
+        const hasScenery = (kind: number) => (x: number, y: number) =>
+          x >= 0 && y >= 0 && x < level.w && y < level.h &&
+          level.scenery?.[y * level.w + x] === kind &&
+          !isPaintedWallTile(level, x, y, false);
+        const isCarpet = hasScenery(CATHEDRAL_SCENERY_RUNNER);
+        for (let y = 0; y < level.h; y += 1) {
+          for (let x = 0; x < level.w; x += 1) {
+            if (isCarpet(x, y)) ctx.drawImage(runner, x * TILE * 2, y * TILE * 2, TILE * 2, TILE * 2);
+          }
+        }
+        drawCarpetTrim(ctx, level, isCarpet);
+        paintFlood(ctx, level, hasScenery(CATHEDRAL_SCENERY_WATER));
+      }
+      drawWallRims(
+        ctx,
+        level,
+        (x, y) => getPaintedWallLayer(level, x, y, false),
+        WALL_RIMS[biome],
+      );
       if (biome === "cathedral") drawCathedralWindowCones(ctx, level);
     }
-    drawEdgeShadows(ctx, level, outdoor);
+    // Trees cast their own shadows.
+    if (!outdoor) drawEdgeShadows(ctx, level, outdoor);
     applyBiomeGrade(ctx, width, height, theme.grade ?? BIOME_GRADES[biome]);
     if (theme.decor) drawCryptFloorDecor(ctx, level, theme.decor);
     return {
@@ -777,6 +810,7 @@ export function drawPaintedFloorAtmosphere(
       ? sprites.cathedralMist
       : sprites.cryptMist;
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha = 0.82;
   for (let i = 0; i < MIST_PATCHES.length; i += 1) {
     const patch = MIST_PATCHES[i];
@@ -790,11 +824,12 @@ export function drawPaintedFloorAtmosphere(
   if (biome === "wilds") return;
   for (let i = 0; i < torches.length; i += 1) {
     const torch = torches[i];
-    const x = Math.floor(torch.x - cameraX);
-    const y = Math.floor(torch.y - cameraY);
+    const x = snapToScenePixel(torch.x - cameraX);
+    const y = snapToScenePixel(torch.y - cameraY);
     if (x < -18 || x > getGameViewWidth() + 18 || y < -18 || y > GBA_H + 18) continue;
     const flicker = 0.72 + Math.sin(time * 14 + torch.seed) * 0.12;
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = flicker;
     if (torch.kind === "window") {

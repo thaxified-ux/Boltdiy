@@ -25,6 +25,7 @@ import {
 } from "./ashfenTopdownMap";
 import { ASHFEN_WALKABLE_VILLAGE_SAVE_VERSION } from "../ashfenWalkableVillage";
 import { applyPaintedBiomeGradeToOverlay } from "./paintedFloorBackground";
+import { drawFenceProp, drawSignProp } from "./propArt";
 
 type WorldTileLevel = WorldObjectLevel;
 
@@ -63,10 +64,49 @@ const TERRAIN_ART = {
 
 const FOREST_ART = {
   water: "#479cbd", deep: "#3684a6", ripple: "#9bdde3", bank: "#d2db9a",
-  paintedWater: "#315c68", paintedDeep: "#284b57", paintedRipple: "#6e9296",
   wood: "#8d6651", woodLight: "#dfc28b", woodDark: "#574d47",
   stem: "#548e56", petal: "#f5e7ab", pink: "#e78ca5", center: "#cc9f55",
 };
+
+/** Slow glints and the odd spreading ring, kept clear of the curved shore. */
+function drawLakeRipples(
+  ctx: CanvasRenderingContext2D,
+  lv: WorldTileLevel,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  t: number,
+) {
+  const water = (nx: number, ny: number) =>
+    nx >= 0 && ny >= 0 && nx < lv.w && ny < lv.h && lv.scenery[ny * lv.w + nx] === 1;
+  const left = water(x - 1, y) ? 1 : 8;
+  const right = water(x + 1, y) ? 15 : 8;
+  const top = water(x, y - 1) ? 2 : 9;
+  const bottom = water(x, y + 1) ? 14 : 8;
+  const seed = (x * 37 + y * 61) % 17;
+  for (let index = 0; index < 2; index += 1) {
+    const phase = (t * 0.22 + seed / 17 + index * 0.5) % 1;
+    const glintY = 4 + ((seed * 5 + index * 7) % 9);
+    if (glintY < top || glintY > bottom) continue;
+    const start = Math.max(left, 1 + ((seed * 3 + index * 6) % 8) + phase * 4);
+    const width = Math.min(right - start, 1 + Math.sin(phase * Math.PI) * 5);
+    if (width < 1) continue;
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.6;
+    ctx.fillStyle = "#bfe8e2";
+    ctx.fillRect(sx + start, sy + glintY, width, 0.5);
+  }
+  if (seed < 3 && water(x - 1, y) && water(x + 1, y) && water(x, y - 1) && water(x, y + 1)) {
+    const ring = (t * 0.35 + seed * 0.3) % 1;
+    ctx.globalAlpha = (1 - ring) * 0.5;
+    ctx.strokeStyle = "#d5f3ec";
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.ellipse(sx + 8, sy + 8, 1 + ring * 7, 0.6 + ring * 3.6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
 
 function drawForestScenery(
   ctx: CanvasRenderingContext2D,
@@ -83,11 +123,18 @@ function drawForestScenery(
   const rect = (dx: number, dy: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color; ctx.fillRect(sx + dx, sy + dy, w, h);
   };
+  if (paintedFloor) {
+    // Lakes and flowers already belong to the painted ground.
+    if (kind === 1 && pass !== "base") drawLakeRipples(ctx, lv, x, y, sx, sy, t);
+    else if (kind === 2 && pass !== "effects") drawFenceProp(ctx, sx, sy);
+    else if (kind === 3 && pass !== "effects") drawSignProp(ctx, sx, sy);
+    return;
+  }
   if (kind === 1) {
     const waterAt = (nx: number, ny: number) => nx >= 0 && ny >= 0 && nx < lv.w && ny < lv.h && lv.scenery[ny * lv.w + nx] === 1;
     if (pass !== "effects") {
-      rect(0, 0, 16, 16, paintedFloor ? FOREST_ART.paintedWater : FOREST_ART.water);
-      rect(2, 7, 10, 6, paintedFloor ? FOREST_ART.paintedDeep : FOREST_ART.deep);
+      rect(0, 0, 16, 16, FOREST_ART.water);
+      rect(2, 7, 10, 6, FOREST_ART.deep);
       if (!waterAt(x, y - 1)) rect(0, 0, 16, 2, FOREST_ART.bank);
       if (!waterAt(x, y + 1)) rect(0, 14, 16, 2, FOREST_ART.bank);
       if (!waterAt(x - 1, y)) rect(0, 0, 2, 16, FOREST_ART.bank);
@@ -95,8 +142,8 @@ function drawForestScenery(
     }
     if (pass !== "base") {
       const offset = Math.floor(t * 2 + x + y) % 3;
-      rect(3 + offset, 4, 5, 1, paintedFloor ? FOREST_ART.paintedRipple : FOREST_ART.ripple);
-      rect(9 - offset, 12, 4, 1, paintedFloor ? FOREST_ART.paintedRipple : FOREST_ART.ripple);
+      rect(3 + offset, 4, 5, 1, FOREST_ART.ripple);
+      rect(9 - offset, 12, 4, 1, FOREST_ART.ripple);
     }
   } else if (kind === 2) {
     rect(0, 7, 16, 3, FOREST_ART.woodDark); rect(0, 6, 16, 2, FOREST_ART.woodLight);
@@ -223,6 +270,10 @@ export function drawWorldTiles(
   if (paintedAshfen && getAshfenTopdownFullMap().image) return;
   const worldWidth = paintedAshfen ? ASHFEN_TOPDOWN_MAP_WIDTH : lv.w * TILE;
   const worldHeight = paintedAshfen ? ASHFEN_TOPDOWN_MAP_HEIGHT : lv.h * TILE;
+  // Painted floors carry two pixels per world pixel, so their props do too.
+  const detail = paintedFloor ? 2 : 1;
+  const surfaceWidth = worldWidth * detail;
+  const surfaceHeight = worldHeight * detail;
   const fingerprint = `${floorLayerFingerprint(lv, theme)}${
     paintedAshfen ? `:ashfen:${topdownMap?.revision ?? 0}` : ""
   }${paintedFloor ? ":painted-floor-overlay" : ""}`;
@@ -230,10 +281,10 @@ export function drawWorldTiles(
   if (
     !floorSurface ||
     floorSurface.fingerprint !== fingerprint ||
-    floorSurface.canvas.width !== worldWidth ||
-    floorSurface.canvas.height !== worldHeight
+    floorSurface.canvas.width !== surfaceWidth ||
+    floorSurface.canvas.height !== surfaceHeight
   ) {
-    const surface = createRenderSurface(ctx.canvas, worldWidth, worldHeight);
+    const surface = createRenderSurface(ctx.canvas, surfaceWidth, surfaceHeight);
     if (paintedAshfen) {
       surface.context.fillStyle = theme.bg;
       surface.context.fillRect(0, 0, worldWidth, worldHeight);
@@ -242,12 +293,13 @@ export function drawWorldTiles(
         surface.context.drawImage(topdownMap.image, 0, 0, worldWidth, worldHeight);
       }
     } else {
+      if (paintedFloor) surface.context.setTransform(detail, 0, 0, detail, 0, 0);
       drawStaticFloorLayer(surface.context, lv, theme, paintedFloor);
       if (paintedFloor) {
         applyPaintedBiomeGradeToOverlay(
           surface.context,
-          worldWidth,
-          worldHeight,
+          surfaceWidth,
+          surfaceHeight,
           theme.biome ?? Boolean(theme.outdoor),
         );
       }
@@ -255,7 +307,11 @@ export function drawWorldTiles(
     floorSurface = { fingerprint, canvas: surface.canvas };
     floorSurfaces.set(ctx.canvas, floorSurface);
   }
-  ctx.drawImage(floorSurface.canvas, -cameraX, -cameraY);
+  if (paintedFloor) {
+    ctx.drawImage(floorSurface.canvas, -cameraX, -cameraY, worldWidth, worldHeight);
+  } else {
+    ctx.drawImage(floorSurface.canvas, -cameraX, -cameraY);
+  }
 
   if (paintedAshfen) return;
   const t0x = Math.max(0, Math.floor(cameraX / TILE));

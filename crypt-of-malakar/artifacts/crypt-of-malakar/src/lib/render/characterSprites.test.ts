@@ -645,16 +645,16 @@ test("painted village characters use the sharp background while dungeon characte
 
 test("equipped weapon overlays follow the hero's facing with a consistent pixel size", () => {
   assert.deepEqual(getHeroWeaponPose("down"), {
-    offsetX: 5, offsetY: -9, rotation: Math.PI / 2, size: 12,
+    offsetX: 6, offsetY: -11, rotation: Math.PI / 2, size: 16,
   });
   assert.deepEqual(getHeroWeaponPose("left"), {
-    offsetX: -7, offsetY: -10, rotation: Math.PI, size: 12,
+    offsetX: -9, offsetY: -13, rotation: Math.PI, size: 16,
   });
   assert.deepEqual(getHeroWeaponPose("right"), {
-    offsetX: 7, offsetY: -10, rotation: 0, size: 12,
+    offsetX: 9, offsetY: -13, rotation: 0, size: 16,
   });
   assert.deepEqual(getHeroWeaponPose("up"), {
-    offsetX: -5, offsetY: -13, rotation: -Math.PI / 2, size: 12,
+    offsetX: -6, offsetY: -16, rotation: -Math.PI / 2, size: 16,
   });
 });
 
@@ -674,7 +674,7 @@ test("the equipped weapon draws its item art and does nothing when the slot is e
   assert.equal(drawHeroWeapon(ctx, 50, 60, "down", weapon, "warrior"), true);
   assert.deepEqual(transforms.slice(0, 3), [
     ["save", 0],
-    ["translate", 55, 51],
+    ["translate", 56, 49],
     ["rotate", Math.PI / 2],
   ]);
   assert.ok(transforms.some(([kind]) => kind === "pixel"));

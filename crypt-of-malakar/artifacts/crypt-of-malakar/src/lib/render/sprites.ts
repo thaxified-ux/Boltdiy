@@ -1,5 +1,5 @@
 import { artKeyFor, drawItemArt, type IconItem } from "../../components/itemIcons";
-import { PAL } from "./constants";
+import { PAL, snapToScenePixel } from "./constants";
 import { enemyHitFlashFilter, isHeroHitFlashFrame } from "./effects";
 import type {
   SpriteDirection,
@@ -9,13 +9,16 @@ import type {
   VillageNpcSpriteInput,
 } from "./types";
 import { drawMalakar, drawThornlord } from "./bosses";
-import { BOSS_RIPPLE_WARNING_SECONDS } from "../bossTelegraphs";
+import { getBossPose } from "./bossPose";
+import { WARRIOR_SKILL_FRAMES } from "./warriorSkillData";
 import { drawBossSprite, drawBossSpriteOrFallback } from "./bossSprites";
 import type { PlayerClassId } from "../playerClasses";
 import {
   drawCharacterCell,
   getCharacterSpriteSheet,
   getHeroWalkFrame,
+  HERO_SHADOW_RADIUS_X,
+  HERO_SHADOW_RADIUS_Y,
   HERO_SPRITE_HEIGHT,
   getVillagerSpriteCell,
   VILLAGER_SPRITE_HEIGHT,
@@ -144,7 +147,7 @@ function drawLegacyHero(
       const angle = t * 2 + (i * Math.PI * 2) / 3;
       ctx.globalAlpha = opacity * (0.5 + 0.4 * Math.sin(t * 6 + i));
       ctx.fillStyle = `rgba(${auras[i % auras.length]},1)`;
-      ctx.fillRect((gx + Math.cos(angle) * 8) | 0, (gy + Math.sin(angle) * 5) | 0, 1, 1);
+      ctx.fillRect((gx + Math.cos(angle) * 10) | 0, (gy + Math.sin(angle) * 5) | 0, 1, 1);
     }
     ctx.globalAlpha = opacity;
   }
@@ -361,9 +364,9 @@ function drawHeroRarityEffects(
     equip?.helmet ? RARITY_GLOW[equip.helmet.rarity] : null,
   ].filter(Boolean) as string[];
   const centerX = x;
-  const centerY = y - 9;
+  const centerY = y - 11;
   for (const color of colors) {
-    const radius = 12 + Math.sin(time * 3) * 1.5;
+    const radius = 15 + Math.sin(time * 3) * 1.5;
     const pulse = 0.3 + 0.18 * Math.sin(time * 5);
     const gradient = ctx.createRadialGradient(centerX, centerY, 1, centerX, centerY, radius);
     gradient.addColorStop(0, `rgba(${color},${(pulse * 0.55).toFixed(3)})`);
@@ -375,11 +378,11 @@ function drawHeroRarityEffects(
   if (colors.length) {
     for (let index = 0; index < 3; index++) {
       const angle = time * 2 + index * Math.PI * 2 / 3;
-      ctx.globalAlpha *= 0.5 + 0.4 * Math.sin(time * 6 + index);
+      ctx.globalAlpha = opacity * Math.max(0, 0.5 + 0.4 * Math.sin(time * 6 + index));
       ctx.fillStyle = `rgba(${colors[index % colors.length]},1)`;
       ctx.fillRect(
-        Math.floor(centerX + Math.cos(angle) * 8),
-        Math.floor(centerY + Math.sin(angle) * 5),
+        snapToScenePixel(centerX + Math.cos(angle) * 10),
+        snapToScenePixel(centerY + Math.sin(angle) * 5),
         1,
         1,
       );
@@ -390,10 +393,10 @@ function drawHeroRarityEffects(
   if (weapon && RARITY_GLOW[weapon.rarity]) {
     const glow = RARITY_GLOW[weapon.rarity]!;
     const offsets: Record<SpriteDirection, [number, number]> = {
-      down: [5, 1],
-      left: [-7, -8],
-      right: [7, -8],
-      up: [-4, -13],
+      down: [6, 1],
+      left: [-9, -10],
+      right: [9, -10],
+      up: [-5, -16],
     };
     const [offsetX, offsetY] = offsets[dir];
     const glowX = x + offsetX;
@@ -408,11 +411,30 @@ function drawHeroRarityEffects(
     ctx.fillRect(glowX - radius, glowY - radius, radius * 2, radius * 2);
     ctx.globalAlpha *= 0.5 + 0.25 * pulse;
     ctx.fillStyle = "#fff";
-    ctx.fillRect(Math.floor(glowX), Math.floor(glowY), 1, 1);
+    ctx.fillRect(snapToScenePixel(glowX), snapToScenePixel(glowY), 1, 1);
     ctx.globalAlpha = opacity;
   }
 
   ctx.restore();
+}
+
+/** The cast or skill the hero is in the middle of, wherever they are drawn. */
+export function getHeroSkillPose(hero: any) {
+  const skill = hero.classId !== "warrior"
+    ? undefined
+    : hero.spinT > 0
+      ? { animation: "whirlwind" as const, remaining: hero.spinT }
+      : hero.warriorChargeT > 0
+        ? { animation: "charge" as const, remaining: hero.warriorChargeT }
+        : hero.novaT > 0
+          ? { animation: "soul-nova" as const, remaining: hero.novaT }
+          : undefined;
+  return {
+    rangerCast: hero.classId === "ranger" ? hero.rangerCast : undefined,
+    arcanistCast: hero.classId === "arcanist" ? hero.arcanistCast : undefined,
+    skillAnimation: skill?.animation,
+    skillElapsed: skill ? WARRIOR_SKILL_FRAMES[skill.animation].seconds - skill.remaining : 0,
+  };
 }
 
 export function drawHero(
@@ -563,7 +585,7 @@ export function drawHero(
       alpha: opacity,
       nightTint,
       whiteFlash: isHeroHitFlashFrame(hurtT),
-      ...(customShadow ? {} : { shadowRadiusX: 5.5, shadowRadiusY: 2.2 }),
+      ...(customShadow ? {} : { shadowRadiusX: HERO_SHADOW_RADIUS_X, shadowRadiusY: HERO_SHADOW_RADIUS_Y }),
       imageSmoothing: false,
     };
     const baseDrawn =
@@ -627,22 +649,6 @@ export function drawHero(
   }
   drawHeroRarityEffects(ctx, x, y, dir, effectiveEquip, t, opacity);
   ctx.restore();
-}
-
-function drawBoneArcher(ctx: CanvasRenderingContext2D, e: SpriteEnemy) {
-  const flash = e.hurtT > 0 && Math.floor(e.hurtT * 30) % 2 === 0;
-  ctx.strokeStyle = flash ? "#fff" : "#b98a52";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(e.x + 5, e.y - 1, 5, -Math.PI / 2, Math.PI / 2);
-  ctx.stroke();
-  ctx.fillStyle = "#d9c38e";
-  ctx.fillRect(e.x + 6, e.y - 5, 2, 2);
-  ctx.fillRect(e.x + 6, e.y + 3, 2, 2);
-  ctx.fillStyle = "#f0d8a4";
-  ctx.fillRect(e.x + 6, e.y - 1, 6, 1);
-  ctx.fillRect(e.x + 11, e.y - 2, 2, 1);
-  ctx.fillRect(e.x + 11, e.y, 2, 1);
 }
 
 function drawBoar(ctx: CanvasRenderingContext2D, e: SpriteEnemy, t: number) {
@@ -755,17 +761,12 @@ export function drawEnemySprite(
   distanceToHero = Infinity,
   opacity = 1,
   animationSource: SpriteEnemy = enemy,
+  heroOffsetX = 0,
 ) {
   // The shrine boss is drawn sharp on Bellwater's map layer, sorted with the hero.
   if (enemy.bellwaterShrineBoss) return;
   ctx.save();
   ctx.globalAlpha *= opacity;
-  if (enemy.kind === "reaper" && enemy.bossTelegraphKind === "ripple") {
-    ctx.globalAlpha *= Math.max(
-      0,
-      Math.min(1, (enemy.bossTelegraphT ?? 0) / BOSS_RIPPLE_WARNING_SECONDS),
-    );
-  }
   const hitFlashFilter = enemyHitFlashFilter(enemy);
   if (hitFlashFilter) ctx.filter = hitFlashFilter;
   const atlasAnimation = getEnemyAtlasAnimation(
@@ -773,18 +774,29 @@ export function drawEnemySprite(
     time,
     animationSource.moving ?? false,
     distanceToHero,
+    heroOffsetX,
   );
+  if (atlasAnimation && enemy.hp > 0) ctx.globalAlpha *= atlasAnimation.opacity;
   const atlasDrawn = atlasAnimation
-    ? drawEnemyAtlasAnimation(ctx, enemy, atlasAnimation.animation, atlasAnimation.elapsed)
+    ? drawEnemyAtlasAnimation(
+        ctx,
+        enemy,
+        atlasAnimation.animation,
+        atlasAnimation.elapsed,
+        atlasAnimation.facing,
+        atlasAnimation.lift,
+        atlasAnimation.lunge,
+      )
     : false;
+  const bossPose = () => getBossPose(animationSource, time, heroOffsetX);
   if (atlasDrawn) {
-    if (enemy.kind === "boneArcher") drawBoneArcher(ctx, enemy);
-  } else if (enemy.kind === "malakar") drawMalakar(ctx, enemy, time);
+    // Drawn from its animation sheet.
+  } else if (enemy.kind === "malakar") drawMalakar(ctx, enemy, time, bossPose());
   else if (enemy.kind === "wolf") drawWolf(ctx, enemy, time);
   else if (enemy.kind === "wisp") drawWisp(ctx, enemy, time);
   else if (enemy.kind === "ogre") drawOgre(ctx, enemy, time);
   else if (enemy.kind === "boar") drawBoar(ctx, enemy, time);
-  else if (enemy.kind === "thornlord") drawThornlord(ctx, enemy, time);
+  else if (enemy.kind === "thornlord") drawThornlord(ctx, enemy, time, bossPose());
   else if (enemy.kind === "reaper") {
     drawBossSpriteOrFallback(
       () => drawBossSprite(
@@ -796,6 +808,7 @@ export function drawEnemySprite(
         enemy.x,
         enemy.y,
         Boolean(hitFlashFilter),
+        bossPose(),
       ),
       () => drawMalakar(ctx, enemy, time),
     );

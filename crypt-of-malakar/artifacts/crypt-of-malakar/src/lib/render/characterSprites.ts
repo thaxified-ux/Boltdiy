@@ -4,8 +4,13 @@ import type { SpriteDirection, VillageNpcSpriteInput } from "./types";
 export const CHARACTER_SPRITE_URL = `${import.meta.env?.BASE_URL ?? "/"}ashfen-characters.png`;
 export const CHARACTER_CELL_WIDTH = 104;
 export const CHARACTER_CELL_HEIGHT = 100;
-export const HERO_SPRITE_HEIGHT = 19.8;
-export const VILLAGER_SPRITE_HEIGHT = 18;
+// Character cells hold 4x4 source pixels per art pixel. A 25px cell gives each
+// art pixel exactly one logical pixel, the same density as the monster sheets.
+export const HERO_SPRITE_HEIGHT = 25;
+export const HERO_SPRITE_SCALE = HERO_SPRITE_HEIGHT / CHARACTER_CELL_HEIGHT;
+export const HERO_SHADOW_RADIUS_X = 7;
+export const HERO_SHADOW_RADIUS_Y = 2.6;
+export const VILLAGER_SPRITE_HEIGHT = 22.5;
 
 export type CharacterCellOptions = {
   alpha?: number;
@@ -154,7 +159,7 @@ export function drawCharacterCell(
     CHARACTER_CELL_WIDTH,
     CHARACTER_CELL_HEIGHT,
     feetX - width / 2,
-    feetY - height + 0.9,
+    feetY - height * 0.96,
     width,
     height,
   );

@@ -38,6 +38,9 @@ export const HERO_ANIMATION_FRAME_COUNTS: Record<HeroAnimation, number> = {
   "grave-wave": 14,
 };
 
+/** How long the death screen takes to close in once the hero has fallen. */
+export const DEATH_SCREEN_FADE_SECONDS = 0.7;
+
 export const HERO_ANIMATION_DURATIONS = {
   idleFrameSeconds: 0.1,
   hurt: 0.3,

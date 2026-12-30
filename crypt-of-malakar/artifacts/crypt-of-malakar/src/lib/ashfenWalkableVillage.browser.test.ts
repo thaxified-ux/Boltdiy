@@ -365,9 +365,13 @@ test("new runs enter the walkable village, talk only nearby, keep touch controls
           [0, canvas.height - 1],
           [canvas.width - 1, canvas.height - 1],
         ].map(([x, y]) => canvas.getContext("2d")!.getImageData(x, y, 1, 1).data[3]),
-        hudBackdropAlpha: document.querySelector<HTMLCanvasElement>(
-          '[data-testid="ashfen-map-background"] + canvas',
-        )!.getContext("2d")!.getImageData(80, 18, 1, 1).data[3],
+        hudBackdropAlpha: (() => {
+          const hud = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="ashfen-map-background"] + canvas',
+          )!;
+          const scale = hud.width / 240;
+          return hud.getContext("2d")!.getImageData(80 * scale, 18 * scale, 1, 1).data[3];
+        })(),
       };
     });
     assert.equal(background.visible, true);
@@ -503,7 +507,11 @@ test("new runs enter the walkable village, talk only nearby, keep touch controls
     await page.getByTestId("village-accept-quest").waitFor({ state: "visible" });
     await page.getByTestId("village-dialogue").getByText(/before the seal breaks on its own/).waitFor();
     const villageHudAlpha = await page.locator('[data-testid="ashfen-map-background"] + canvas')
-      .evaluate((node) => (node as HTMLCanvasElement).getContext("2d")!.getImageData(80, 18, 1, 1).data[3]);
+      .evaluate((node) => {
+        const hud = node as HTMLCanvasElement;
+        const scale = hud.width / 240;
+        return hud.getContext("2d")!.getImageData(80 * scale, 18 * scale, 1, 1).data[3];
+      });
     assert.ok(villageHudAlpha > 0 && villageHudAlpha < 255);
     await captureVillageScreenshot(page, "elder-dialogue-phone.png");
     await page.getByTestId("village-accept-quest").click();
@@ -1169,7 +1177,7 @@ test("hero walk animation sheets use all six frames in every direction in Ashfen
           args.length === 9 &&
           sw === 104 &&
           sh === 100 &&
-          Math.abs(height - 19.8) < 0.01
+          Math.abs(height - 25) < 0.01
         ) {
           (window as any).__heroLayerDraws.push({
             row: Math.round(sy / 100),

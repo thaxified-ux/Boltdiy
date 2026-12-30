@@ -89,6 +89,7 @@ export function drawVillageLights(
       for (const light of villageLights) {
         const sprite = radialSurface(ctx.canvas, light.radius, 1, light.color, 1);
         ctx.save();
+        ctx.imageSmoothingEnabled = true;
         ctx.globalCompositeOperation = "lighter";
         const pulse = light.phase === 0
           ? 0.035 + Math.sin(time * 1.1) * 0.025
@@ -111,6 +112,7 @@ export function drawVillageLights(
     for (const light of villageLights) {
       const sprite = radialSurface(ctx.canvas, light.radius, 2, light.color, 1);
       ctx.save();
+      ctx.imageSmoothingEnabled = true;
       ctx.globalAlpha = light.power + Math.sin(time * 8 + light.x) * 0.035;
       ctx.drawImage(
         sprite,
@@ -131,6 +133,10 @@ export function drawBiomeLightAndVignette(
   theme: Theme,
   state?: any,
 ) {
+  // Light maps are built at logical size; smoothing hides their pixels when the
+  // scene is rendered at several device pixels per logical pixel.
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
   const hx = hero.x - cameraX;
   const hy = hero.y - cameraY;
   const lr = 46 + Math.sin(time * 2.5) * 4;
@@ -195,4 +201,5 @@ export function drawBiomeLightAndVignette(
   // Keep the ordinary biome vignette unchanged; boss arenas are deliberately
   // darker so only the hero, the ritual/rot, and local fires remain readable.
   ctx.drawImage(vignetteSurface(ctx.canvas, bossStyle ? 0.77 : 0.55), 0, 0);
+  ctx.restore();
 }

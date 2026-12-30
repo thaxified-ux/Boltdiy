@@ -3,7 +3,7 @@ import {
   ASHFEN_PAINTED_VILLAGE_WIDTH,
   ASHFEN_WALKABLE_VILLAGE_SAVE_VERSION,
 } from "../ashfenWalkableVillage";
-import { GBA_H, getGameViewWidth } from "./constants";
+import { GBA_H, getGameViewWidth, snapToScenePixel } from "./constants";
 import { getAshfenTopdownFullMap } from "./ashfenTopdownMap";
 import { getAshfenVillagers } from "../ashfenWalkableVillage";
 import {
@@ -12,7 +12,7 @@ import {
   getVillagerSpriteCell,
   VILLAGER_SPRITE_HEIGHT,
 } from "./characterSprites";
-import { drawHero } from "./sprites";
+import { drawHero, getHeroSkillPose } from "./sprites";
 
 export type RoundedSceneCamera = {
   cameraX: number;
@@ -24,7 +24,7 @@ export function shouldShowAshfenMapBackground(
   screen: string,
   menuOpen: boolean,
 ) {
-  return screen === "play" &&
+  return screen !== "title" &&
     !menuOpen &&
     state?.villageOpen === true &&
     state?.walkableVillage === true &&
@@ -127,8 +127,8 @@ function drawPaintedVillageCharacters(
     drawables.push({
       y: hero.y,
       draw: () => {
-        const screenX = Math.round(hero.x - camera.cameraX);
-        const screenY = Math.round(hero.y - camera.cameraY);
+        const screenX = snapToScenePixel(hero.x - camera.cameraX);
+        const screenY = snapToScenePixel(hero.y - camera.cameraY);
         const running = Boolean(
           hero.dashT > 0 ||
           (hero.bless?.id === "speed" && hero.bless?.t > 0) ||
@@ -161,7 +161,7 @@ function drawPaintedVillageCharacters(
             dead: false,
             deathT: hero.deathT ?? 0,
             attackRemaining: hero.attacking ?? 0,
-            rangerCast: classId === "ranger" ? hero.rangerCast : undefined,
+            ...getHeroSkillPose({ ...hero, classId }),
           },
         );
       },

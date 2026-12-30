@@ -1,4 +1,4 @@
-import { GBA_H, getGameViewWidth, TILE } from "./constants";
+import { GBA_H, getGameViewWidth, snapToScenePixel, TILE } from "./constants";
 import { formatVt323Text, setCanvasUiFont } from "./uiText";
 import type { Theme } from "./types";
 import {
@@ -12,8 +12,9 @@ import {
   drawEnemyAttackTelegraphs,
   drawGuardianTelegraph,
 } from "./bosses";
-import { drawEnemySprite, drawHero } from "./sprites";
-import { preloadBossSpriteSheets } from "./bossSprites";
+import { drawEnemySprite, drawHero, getHeroSkillPose } from "./sprites";
+import { drawFallenBoss, preloadBossSpriteSheets } from "./bossSprites";
+import { getFallenBosses } from "./bossPose";
 import {
   drawArcanistBurn,
   drawArcanistWorldEffects,
@@ -44,8 +45,8 @@ import {
   drawAnimatedBossRoomAndPit,
   drawTeleportPitJumpOverlay,
 } from "./bossRoomDecor";
-import { WARRIOR_SKILL_FRAMES } from "./warriorSkillData";
 import { getWorldTargetCue, getTargetArrowPosition } from "./targetArrow";
+import { DEATH_SCREEN_FADE_SECONDS, HERO_ANIMATION_DURATIONS } from "./heroAnimations";
 import { getPendingWarlockSeal } from "../progression/relicSeal";
 import { getAshfenStoryGuideTarget } from "../village/villageRuntime";
 import { getBellwaterGuideTarget } from "../bellwaterVillage";
@@ -170,8 +171,8 @@ function drawVillageStoryGuideCue(
   }
   if (state.nearbyVillageTarget === target.id) return;
 
-  const x = Math.round(cue.x);
-  const y = Math.round(cue.y - 18 + Math.sin(time * 5) * 1.25);
+  const x = snapToScenePixel(cue.x);
+  const y = snapToScenePixel(cue.y - 18 + Math.sin(time * 5) * 1.25);
   ctx.save();
   ctx.fillStyle = "rgba(18, 12, 5, 0.9)";
   ctx.fillRect(x - 3, y - 5, 6, 7);
@@ -192,7 +193,7 @@ function drawDirectionArrow(
   color: string,
 ) {
   ctx.save();
-  ctx.translate(Math.round(point.x), Math.round(point.y));
+  ctx.translate(snapToScenePixel(point.x), snapToScenePixel(point.y));
   ctx.rotate(point.angle);
   ctx.globalAlpha = 0.9;
   ctx.lineWidth = 1.5;
@@ -214,8 +215,8 @@ function drawWarlockSealMarker(
   screenX: number,
   screenY: number,
 ) {
-  const x = Math.round(screenX);
-  const y = Math.round(screenY);
+  const x = snapToScenePixel(screenX);
+  const y = snapToScenePixel(screenY);
   ctx.save();
   ctx.globalAlpha = 0.92;
   ctx.strokeStyle = "#102325";
@@ -245,8 +246,8 @@ export function getGameSceneCamera(state: any, shakeEnabled: boolean): SceneCame
   const shakeX = (Math.random() - 0.5) * shakeAmount;
   const shakeY = (Math.random() - 0.5) * shakeAmount;
   return {
-    cameraX: Math.floor(state.cam.x + shakeX),
-    cameraY: Math.floor(state.cam.y + shakeY),
+    cameraX: snapToScenePixel(state.cam.x + shakeX),
+    cameraY: snapToScenePixel(state.cam.y + shakeY),
   };
 }
 
@@ -261,6 +262,9 @@ export function drawGameScene(
   const viewWidth = getGameViewWidth();
   const theme = options.theme;
   const time = state.t as number;
+  // The canvas may hold several device pixels per logical pixel. Everything
+  // below keeps drawing in logical coordinates.
+  ctx.setTransform(canvas.width / viewWidth, 0, 0, canvas.height / GBA_H, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const paintedAshfen = Boolean(
     state.villageOpen &&
@@ -289,7 +293,7 @@ export function drawGameScene(
   const { cameraX, cameraY } = cameraOverride ??
     getGameSceneCamera(state, options.shakeEnabled);
 
-  if (state.enemies.some((enemy: any) => enemy.kind === "malakar" || enemy.kind === "thornlord")) {
+  if (state.enemies.some((enemy: any) => enemy.kind === "malakar" || enemy.kind === "thornlord" || enemy.kind === "reaper")) {
     preloadBossSpriteSheets();
   }
 
@@ -384,7 +388,7 @@ export function drawGameScene(
           );
         }
         drawEnemyAura(ctx, enemy, screenEnemy.x, screenEnemy.y, state.t);
-        const animationTime = enemy.kind === "malakar" || enemy.kind === "thornlord"
+        const animationTime = enemy.kind === "malakar" || enemy.kind === "thornlord" || enemy.kind === "reaper"
           ? state.t
           : isAtlasedEnemyKind(enemy.kind)
           ? state.t
@@ -396,6 +400,7 @@ export function drawGameScene(
           Math.hypot(enemy.x - state.hero.x, enemy.y - state.hero.y),
           1,
           enemy,
+          state.hero.x - enemy.x,
         );
         drawArcanistBurn(
           ctx,
@@ -416,6 +421,12 @@ export function drawGameScene(
       },
     });
   }
+  for (const boss of getFallenBosses(time, state.level)) {
+    drawables.push({
+      y: boss.y,
+      fn: () => drawFallenBoss(ctx, boss, time, cameraX, cameraY),
+    });
+  }
   const hero = state.hero;
   const jumpProgress = typeof state.pitJumpT === "number"
     ? Math.min(1, state.pitJumpT / 0.82)
@@ -425,8 +436,8 @@ export function drawGameScene(
     fn: () =>
       drawHero(
         ctx,
-        Math.round(hero.x - cameraX),
-        Math.round(hero.y - cameraY + jumpProgress * 11),
+        snapToScenePixel(hero.x - cameraX),
+        snapToScenePixel(hero.y - cameraY + jumpProgress * 11),
           hero.attacking > 0 && hero.attackDir
             ? hero.attackDir
             : hero.dir,
@@ -454,24 +465,7 @@ export function drawGameScene(
             dead: Boolean(options.deathAnimation),
             deathT: hero.deathT ?? 0,
             attackRemaining: hero.attacking,
-            rangerCast: hero.classId === "ranger" ? hero.rangerCast : undefined,
-            arcanistCast: hero.classId === "arcanist" ? hero.arcanistCast : undefined,
-            skillAnimation: hero.classId === "warrior"
-              ? hero.spinT > 0
-                ? "whirlwind"
-                : hero.warriorChargeT > 0
-                  ? "charge"
-                  : hero.novaT > 0
-                    ? "soul-nova"
-                    : undefined
-              : undefined,
-            skillElapsed: hero.spinT > 0
-              ? WARRIOR_SKILL_FRAMES.whirlwind.seconds - hero.spinT
-              : hero.warriorChargeT > 0
-                ? WARRIOR_SKILL_FRAMES.charge.seconds - hero.warriorChargeT
-                : hero.novaT > 0
-                  ? WARRIOR_SKILL_FRAMES["soul-nova"].seconds - hero.novaT
-                  : 0,
+            ...getHeroSkillPose(hero),
           },
       ),
   });
@@ -502,6 +496,7 @@ export function drawGameScene(
       Math.hypot(enemy.x - hero.x, enemy.y - hero.y),
       1,
       enemy,
+      hero.x - enemy.x,
     );
   }
   drawFloatingCombatText(ctx, state, cameraX, cameraY);
@@ -521,6 +516,12 @@ export function drawGameScene(
     cameraX,
     cameraY,
   });
-  if (options.overlayMessage) drawScreenOverlay(ctx, options.overlayMessage);
+  if (options.overlayMessage) {
+    // The hero falls in plain sight before the screen darkens.
+    const strength = options.deathAnimation
+      ? ((hero.deathT ?? 0) - HERO_ANIMATION_DURATIONS.death) / DEATH_SCREEN_FADE_SECONDS
+      : 1;
+    drawScreenOverlay(ctx, options.overlayMessage, strength);
+  }
   drawTeleportPitJumpOverlay(ctx, state.pitJumpT);
 }

@@ -1,4 +1,9 @@
-import { drawCharacterCell } from "./characterSprites";
+import {
+  drawCharacterCell,
+  HERO_SHADOW_RADIUS_X,
+  HERO_SHADOW_RADIUS_Y,
+  HERO_SPRITE_SCALE,
+} from "./characterSprites";
 import type { SpriteDirection, SpriteItem } from "./types";
 
 export const RANGER_FRAMES = {
@@ -212,7 +217,7 @@ export function drawRangerHeroLayers(ctx: CanvasRenderingContext2D, input: {
     drawCharacterCell(ctx, image, rows[input.direction], input.frame,
       input.feetX, input.feetY, input.height, {
         alpha: input.alpha, nightTint: input.nightTint, whiteFlash: input.whiteFlash,
-        imageSmoothing: false, ...(i === 0 || (!files.back && i === 1) ? { shadowRadiusX: 5.5, shadowRadiusY: 2.2 } : {}),
+        imageSmoothing: false, ...(i === 0 || (!files.back && i === 1) ? { shadowRadiusX: HERO_SHADOW_RADIUS_X, shadowRadiusY: HERO_SHADOW_RADIUS_Y } : {}),
       });
   });
   return true;
@@ -228,7 +233,7 @@ export function drawRangerProjectile(ctx: CanvasRenderingContext2D, shot: {
   const image = loader.get(rangerProjectileSpec(shot.rangerLook, !!shot.rangerPierce));
   if (!image) return true;
   const frame = shot.rangerPierce ? Math.floor(Math.max(0, 1.2 - (shot.life ?? 1.2)) / 0.06) % 3 : 0;
-  const scale = 19.8 / 100;
+  const scale = HERO_SPRITE_SCALE;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(shot.vy, shot.vx));

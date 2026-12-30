@@ -3,7 +3,7 @@ import {
   ASHFEN_PAINTED_VILLAGE_TILE_HEIGHT,
   ASHFEN_PAINTED_VILLAGE_TILE_WIDTH,
 } from "./ashfenWalkableVillage";
-import { GBA_H, getGameViewWidth } from "./render/constants";
+import { GBA_H, getGameViewWidth, snapToScenePixel } from "./render/constants";
 import {
   CHARACTER_CELL_HEIGHT,
   CHARACTER_CELL_WIDTH,
@@ -13,7 +13,9 @@ import {
   getVillagerSpriteCell,
   VILLAGER_SPRITE_HEIGHT,
 } from "./render/characterSprites";
-import { drawHero } from "./render/sprites";
+import { drawHero, getHeroSkillPose } from "./render/sprites";
+import { getBossPose } from "./render/bossPose";
+import type { SpriteEnemy } from "./render/types";
 import { getEnemyAtlasDeathProgress } from "./render/enemyAtlases";
 import {
   getRegularEnemyCombatStats,
@@ -854,7 +856,7 @@ export function drawBellwaterMapBackground(
     : null;
   if (
     !image ||
-    screen !== "play" ||
+    screen === "title" ||
     menuOpen ||
     state?.villageOpen !== true ||
     state?.villageTownId !== BELLWATER_TOWN_ID
@@ -971,8 +973,8 @@ export function drawBellwaterMapBackground(
         y: hero.y,
         draw: () => drawHero(
           ctx,
-          Math.round(hero.x - camera.cameraX),
-          Math.round(hero.y - camera.cameraY),
+          snapToScenePixel(hero.x - camera.cameraX),
+          snapToScenePixel(hero.y - camera.cameraY),
           hero.attacking > 0 && hero.attackDir ? hero.attackDir : hero.dir ?? "down",
           hero.step ?? 0,
           hero.attacking > 0,
@@ -988,9 +990,10 @@ export function drawBellwaterMapBackground(
           {
             classChosen: Boolean(state.classChosen),
             running: Boolean(hero.dashT > 0),
-            dead: false,
+            dead: (hero.hp ?? 1) <= 0,
             deathT: hero.deathT ?? 0,
             attackRemaining: hero.attacking ?? 0,
+            ...getHeroSkillPose(hero),
           },
         ),
       });
@@ -1049,8 +1052,9 @@ function drawBellwarden(
     : death
       ? 1 - death.opacity
       : 0;
-  const raised = boss.bossTelegraphKind === "melee" ? 2.5 : 0;
-  const step = boss.moving ? Math.abs(Math.sin(state.t * 7)) * 1.4 : Math.sin(state.t * 2) * 0.35;
+  const pose = getBossPose(boss as SpriteEnemy, state.t, state.hero.x - boss.x);
+  // Sinking already hides it, so the shared fade and stretch are left out.
+  const stretch = sinking > 0 ? 1 : pose.scaleX;
   drawCharacterShadow(ctx, x, y, 14, 4);
   ctx.save();
   ctx.globalAlpha = 1 - sinking * 0.75;
@@ -1058,9 +1062,10 @@ function drawBellwarden(
   else if (boss.hp / boss.maxHp < DROWNED_BELLWARDEN_STATS.rageThreshold) {
     ctx.filter = "saturate(1.35) brightness(1.12)";
   }
-  ctx.translate(x, y + 2 - raised - step);
+  ctx.translate(x + pose.offsetX, y + 2 + pose.offsetY);
+  ctx.rotate(pose.rotation);
   // The art holds its bell hammer on the left.
-  if (state.hero.x > boss.x) ctx.scale(-1, 1);
+  ctx.scale(pose.flipX ? stretch : -stretch, sinking > 0 ? 1 : pose.scaleY);
   const visible = 1 - sinking;
   if (visible > 0.02) {
     ctx.drawImage(
@@ -1086,7 +1091,7 @@ function drawBellwaterNpcArt(
   ctx.drawImage(
     image,
     feetX - width / 2,
-    feetY - height + 0.9,
+    feetY - height * 0.96,
     width,
     height,
   );

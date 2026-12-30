@@ -21,11 +21,20 @@ import {
   getGameViewWidth,
   PAL,
   TILE,
+  snapToScenePixel,
 } from "./constants";
 import type { Theme } from "./types";
 import { createRenderSurface } from "./cache";
 import { ASHFEN_VILLAGE_COBBLESTONE } from "../ashfenWalkableVillage";
 import { drawTomasCharacter } from "./sprites";
+import {
+  drawChestProp,
+  drawGateProp,
+  drawMerchantProp,
+  drawShrineProp,
+  drawStairsProp,
+  type PropPass,
+} from "./propArt";
 import { RARITY_COLOR } from "../rarityColors";
 import type { Rarity } from "../inventory/types";
 
@@ -70,7 +79,38 @@ export type BossRoomObjectOptions = {
   paintedFloor?: boolean;
 };
 
-type WorldTileDrawPass = "all" | "base" | "effects";
+type WorldTileDrawPass = PropPass;
+
+/** Detailed props for the painted floors; false when the tile has none. */
+function drawPaintedProp(
+  ctx: CanvasRenderingContext2D,
+  kind: number,
+  x: number,
+  y: number,
+  time: number,
+  pass: PropPass,
+) {
+  if (kind === 2 || kind === STAIRS_UP) {
+    drawStairsProp(ctx, x, y, kind === STAIRS_UP, time, pass);
+  } else if (kind === 5 || kind === 6) {
+    drawShrineProp(ctx, x, y, kind === 6, time, pass);
+  } else if (kind === 7) {
+    drawMerchantProp(ctx, x, y, time, pass);
+  } else if (kind === 8 || kind === 9 || kind === BOSS_CHEST_CLOSED || kind === BOSS_CHEST_OPEN) {
+    drawChestProp(
+      ctx,
+      x,
+      y,
+      kind === 9 || kind === BOSS_CHEST_OPEN,
+      kind === BOSS_CHEST_CLOSED || kind === BOSS_CHEST_OPEN,
+      time,
+      pass,
+    );
+  } else {
+    return false;
+  }
+  return true;
+}
 
 function gradeObjectColor(color: string, outdoor: boolean) {
   if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
@@ -101,6 +141,7 @@ export function drawWorldTileArt(
   // objects, so retain the object art and omit only its former flat tile base.
   if (paintedFloor && kind === 1) return;
   if (!drawBase && !drawEffects) return;
+  if (paintedFloor && drawPaintedProp(ctx, kind, px0, py0, t, pass)) return;
   if (kind === 1 && th.outdoor) {
     if (!drawBase) return;
     // Consistent scalloped treetops form readable forest borders.
@@ -182,10 +223,17 @@ export function drawWorldTileArt(
         const pulse = 0.35 + 0.35 * Math.sin(t * 2.2 + (hash + tx) * 1.7);
         ctx.globalAlpha = pulse;
         ctx.fillStyle = `rgba(${th.glow},1)`;
-        ctx.fillRect(px0 + 5, py0 + 6, 3, 3);
+        if (paintedFloor) {
+          // A glowing sigil cut into the paving.
+          for (const [dx, dy, width, height] of [
+            [7.5, 4, 1, 8], [4, 7.5, 8, 1], [6, 6, 1, 1], [9, 6, 1, 1], [6, 9, 1, 1], [9, 9, 1, 1],
+          ]) ctx.fillRect(px0 + dx!, py0 + dy!, width!, height!);
+        } else {
+          ctx.fillRect(px0 + 5, py0 + 6, 3, 3);
+        }
         ctx.globalAlpha = 1;
       }
-      if (drawBase) {
+      if (drawBase && !paintedFloor) {
         ctx.fillStyle = th.crack;
         ctx.fillRect(px0 + 3, py0 + 11, 8, 1);
       }
@@ -392,11 +440,16 @@ export function drawCryptGate(
   paintedFloor = false,
 ) {
   const horizontal = orientation === "horizontal";
-  const shade = (color: string) => paintedFloor ? gradeObjectColor(color, false) : color;
+  if (paintedFloor) {
+    ctx.save();
+    drawGateProp(ctx, x, y, horizontal, open, t);
+    ctx.restore();
+    return;
+  }
   ctx.save();
-  ctx.fillStyle = shade("#291d18");
+  ctx.fillStyle = "#291d18";
   ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-  ctx.fillStyle = shade("#9b7139");
+  ctx.fillStyle = "#9b7139";
   if (horizontal) {
     ctx.fillRect(x + 1, y + 1, TILE - 2, 2);
     ctx.fillRect(x + 1, y + TILE - 3, TILE - 2, 2);
@@ -404,7 +457,7 @@ export function drawCryptGate(
     ctx.fillRect(x + 1, y + 1, 2, TILE - 2);
     ctx.fillRect(x + TILE - 3, y + 1, 2, TILE - 2);
   }
-  ctx.fillStyle = shade("#d8bd78");
+  ctx.fillStyle = "#d8bd78";
   if (open) {
     // The raised portcullis remains visible above the clear walking lane.
     if (horizontal) {
@@ -431,7 +484,7 @@ export function drawCryptGate(
       }
       ctx.fillRect(x + 7, y + 2, 2, TILE - 4);
     }
-    ctx.fillStyle = shade("#ffd86a");
+    ctx.fillStyle = "#ffd86a";
     ctx.fillRect(x + 7, y + 7, 2, 2);
   }
   ctx.restore();
@@ -529,10 +582,27 @@ export function drawBossRoomGate(
   const rawLabelX = gatePosition.x * TILE - cameraX - 10;
   const labelX = Math.max(
     1,
-    Math.min(ctx.canvas.width - ctx.measureText(gateLabel).width - 1, rawLabelX),
+    Math.min(getGameViewWidth() - ctx.measureText(gateLabel).width - 1, rawLabelX),
   );
   ctx.fillText(gateLabel, labelX, gatePosition.y * TILE - cameraY - 5);
   ctx.restore();
+}
+
+function drawLootGlow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+  radius: number,
+  strength: number,
+) {
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, radius);
+  glow.addColorStop(0, color);
+  glow.addColorStop(1, `${color}00`);
+  ctx.globalAlpha = strength;
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ctx.globalAlpha = 1;
 }
 
 export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
@@ -543,10 +613,7 @@ export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
     const pulse = 0.3 + 0.12 * Math.sin(time * 6 + loot.bob);
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(cx - 4, cy + 5, 8, 2);
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = PAL.gold;
-    ctx.fillRect(cx - 8, cy - 8, 16, 16);
-    ctx.globalAlpha = 1;
+    drawLootGlow(ctx, cx, cy, PAL.gold, 11, pulse + 0.15);
     if (drawPickupArt(ctx, "gold", cx - 8, cy - 8)) return;
     ctx.fillStyle = "#5a3a08";
     ctx.fillRect(cx - 6, cy - 5, 12, 10);
@@ -563,17 +630,12 @@ export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
     ctx.fillRect(cx - 5, cy + 5, 10, 2);
     // pulsing rarity glow
     const p = 0.3 + 0.3 * (0.5 + 0.5 * Math.sin(time * 4 + loot.bob));
-    ctx.globalAlpha = p;
-    ctx.fillStyle = col;
-    ctx.fillRect(cx - 10, cy - 10, 20, 20);
-    ctx.globalAlpha = Math.min(1, p + 0.2);
-    ctx.fillRect(cx - 7, cy - 8, 14, 16);
-    ctx.globalAlpha = 1;
+    drawLootGlow(ctx, cx, cy, col, 15, Math.min(1, p + 0.3));
     drawCachedItemIcon(
       ctx,
       loot.item as IconItem,
-      Math.round(cx) - 8,
-      Math.round(cy) - 8,
+      snapToScenePixel(cx) - 8,
+      snapToScenePixel(cy) - 8,
     );
     // sparkle
     if (loot.item.rarity !== "common" && Math.floor(time * 8 + loot.bob) % 5 === 0) {
@@ -585,10 +647,7 @@ export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
     const pulse = 0.45 + 0.3 * Math.sin(time * 6 + loot.bob);
     ctx.fillStyle = "rgba(0,0,0,0.4)";
     ctx.fillRect(cx - 5, cy + 6, 10, 2);
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = "#75f0d0";
-    ctx.fillRect(cx - 9, cy - 9, 18, 18);
-    ctx.globalAlpha = 1;
+    drawLootGlow(ctx, cx, cy, "#75f0d0", 14, pulse + 0.1);
     if (drawPickupArt(ctx, "relic", cx - 8, cy - 8)) return;
     ctx.fillStyle = "#146b70";
     ctx.fillRect(cx - 5, cy - 7, 10, 14);
@@ -600,10 +659,7 @@ export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
     const pulse = 0.55 + 0.3 * Math.sin(time * 5 + loot.bob);
     ctx.fillStyle = "rgba(0,0,0,0.4)";
     ctx.fillRect(cx - 6, cy + 6, 12, 2);
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = "#75dce4";
-    ctx.fillRect(cx - 8, cy - 8, 16, 16);
-    ctx.globalAlpha = 1;
+    drawLootGlow(ctx, cx, cy, "#75dce4", 14, pulse);
     ctx.fillStyle = "#17333c";
     ctx.fillRect(cx - 5, cy - 7, 10, 14);
     ctx.fillStyle = "#9cf4ed";
@@ -616,10 +672,7 @@ export function drawLoot(ctx: CanvasRenderingContext2D, loot: any, time = 0) {
     const pulse = 0.28 + 0.12 * Math.sin(time * 5 + loot.bob);
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(cx - 4, cy + 5, 8, 2);
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = color;
-    ctx.fillRect(cx - 7, cy - 8, 14, 16);
-    ctx.globalAlpha = 1;
+    drawLootGlow(ctx, cx, cy, color, 11, pulse + 0.15);
     if (drawPickupArt(ctx, loot.kind === "hp" ? "hp" : "mp", cx - 8, cy - 8)) return;
     ctx.fillStyle = PAL.heroSteelDark;
     ctx.fillRect(cx - 2, cy - 6, 4, 2);
@@ -661,24 +714,24 @@ export function drawLootAndTomas(
     const ty = tomas.y * TILE + TILE / 2 - cameraY;
     if (!drawTomasCharacter(ctx, tx, ty)) {
       ctx.fillStyle = "rgba(0,0,0,.42)";
-      ctx.fillRect(Math.floor(tx - 5), Math.floor(ty + 5), 10, 2);
+      ctx.fillRect(snapToScenePixel(tx - 5), snapToScenePixel(ty + 5), 10, 2);
       ctx.fillStyle = "#42694a";
-      ctx.fillRect(Math.floor(tx - 4), Math.floor(ty - 5), 8, 10);
+      ctx.fillRect(snapToScenePixel(tx - 4), snapToScenePixel(ty - 5), 8, 10);
       ctx.fillStyle = "#d6b889";
-      ctx.fillRect(Math.floor(tx - 3), Math.floor(ty - 9), 6, 5);
+      ctx.fillRect(snapToScenePixel(tx - 3), snapToScenePixel(ty - 9), 6, 5);
       ctx.fillStyle = "#283a32";
-      ctx.fillRect(Math.floor(tx - 3), Math.floor(ty - 10), 6, 2);
+      ctx.fillRect(snapToScenePixel(tx - 3), snapToScenePixel(ty - 10), 6, 2);
       ctx.fillStyle = "#90d59a";
-      ctx.fillRect(Math.floor(tx + 3), Math.floor(ty - 8), 1, 1);
+      ctx.fillRect(snapToScenePixel(tx + 3), snapToScenePixel(ty - 8), 1, 1);
     }
     if (state.nearbyTomas) {
       const bob = Math.sin(time * 6) * 1.5;
       ctx.fillStyle = "rgba(0,0,0,.62)";
-      ctx.fillRect(Math.floor(tx - 4), Math.floor(ty - 20 + bob), 8, 10);
+      ctx.fillRect(snapToScenePixel(tx - 4), snapToScenePixel(ty - 20 + bob), 8, 10);
       setCanvasUiFont(ctx, 4);
       ctx.textAlign = "center";
       ctx.fillStyle = "#f6d64e";
-      ctx.fillText("!", Math.floor(tx), Math.floor(ty - 13 + bob));
+      ctx.fillText("!", snapToScenePixel(tx), snapToScenePixel(ty - 13 + bob));
       ctx.textAlign = "left";
     }
   }

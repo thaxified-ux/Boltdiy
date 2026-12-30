@@ -1,5 +1,6 @@
 import { drawItemArt } from "../../components/itemIcons";
 import type { PlayerClassId } from "../playerClasses";
+import { snapToScenePixel } from "./constants";
 import type { SpriteDirection, SpriteItem } from "./types";
 
 export type HeroWeaponPose = {
@@ -10,10 +11,10 @@ export type HeroWeaponPose = {
 };
 
 const POSES: Record<SpriteDirection, HeroWeaponPose> = {
-  down: { offsetX: 5, offsetY: -9, rotation: Math.PI / 2, size: 12 },
-  left: { offsetX: -7, offsetY: -10, rotation: Math.PI, size: 12 },
-  right: { offsetX: 7, offsetY: -10, rotation: 0, size: 12 },
-  up: { offsetX: -5, offsetY: -13, rotation: -Math.PI / 2, size: 12 },
+  down: { offsetX: 6, offsetY: -11, rotation: Math.PI / 2, size: 16 },
+  left: { offsetX: -9, offsetY: -13, rotation: Math.PI, size: 16 },
+  right: { offsetX: 9, offsetY: -13, rotation: 0, size: 16 },
+  up: { offsetX: -6, offsetY: -16, rotation: -Math.PI / 2, size: 16 },
 };
 
 export function getHeroWeaponPose(direction: SpriteDirection): HeroWeaponPose {
@@ -39,7 +40,7 @@ export function drawHeroWeapon(
     : options.nightTint
       ? "brightness(0.84) saturate(0.92)"
       : "none";
-  ctx.translate(Math.round(feetX + pose.offsetX), Math.round(feetY + pose.offsetY));
+  ctx.translate(snapToScenePixel(feetX + pose.offsetX), snapToScenePixel(feetY + pose.offsetY));
   ctx.rotate(pose.rotation);
   drawItemArt(
     ctx,

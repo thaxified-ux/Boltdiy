@@ -36,13 +36,13 @@ function recordingContext() {
   return { context, fills };
 }
 
-test("stairs have an opaque biome-colored landing on painted floors", () => {
+test("stairs have an opaque landing on painted floors", () => {
   for (const kind of [2, STAIRS_UP]) {
     const { context, fills } = recordingContext();
     drawWorldTileArt(context, 0, kind, 16, 32, 0, theme, 0, true, "base");
 
     assert.deepEqual(fills[0], {
-      color: theme.floor2,
+      color: "#17151c",
       x: 16,
       y: 32,
       w: TILE,

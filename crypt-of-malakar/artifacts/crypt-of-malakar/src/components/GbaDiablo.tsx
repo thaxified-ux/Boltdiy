@@ -91,15 +91,20 @@ import {
   GBA_H,
   GBA_W,
   getGameViewWidth,
+  getSceneRenderScale,
   PAL,
+  pickSceneRenderScale,
   setGameViewHeight as setRenderGameViewHeight,
   setGameViewWidth,
+  setSceneRenderScale,
   TILE,
 } from "@/lib/render/constants";
 import type { Theme } from "@/lib/render/types";
 import { drawGameScene, getGameSceneCamera } from "@/lib/render/scene";
+import { beginBossDeath } from "@/lib/render/bossPose";
 import { drawMinimap, getMinimapPlacement } from "@/lib/render/minimap";
 import {
+  DEATH_SCREEN_FADE_SECONDS,
   HERO_ANIMATION_DURATIONS,
   WARRIOR_ATTACK_HIT_AT_SECONDS,
 } from "@/lib/render/heroAnimations";
@@ -469,7 +474,7 @@ import {
   isAshfenVillagePositionBlocked,
 } from "@/lib/ashfenWalkableVillage";
 import { preloadAshfenTopdownMap } from "@/lib/render/ashfenTopdownMap";
-import { preloadCharacterSpriteSheet } from "@/lib/render/characterSprites";
+import { HERO_SPRITE_SCALE, preloadCharacterSpriteSheet } from "@/lib/render/characterSprites";
 import {
   BELLWATER_TOWN_ID,
   BELLWATER_ARRIVAL_POSITION,
@@ -1613,6 +1618,7 @@ export default function GbaDiablo() {
         setGamePxScale(nextScale);
       }
       setGameViewWidth(GBA_W);
+      setSceneRenderScale(pickSceneRenderScale(rect.width, window.devicePixelRatio || 1));
     };
     compute();
     const wrap = wrapRef.current;
@@ -2726,7 +2732,8 @@ export default function GbaDiablo() {
       if (document.visibilityState === "hidden") return;
       const deathAnimationRunning =
         screen === "dead" &&
-        (stateRef.current?.hero?.deathT ?? 0) < HERO_ANIMATION_DURATIONS.death;
+        (stateRef.current?.hero?.deathT ?? 0) <
+          HERO_ANIMATION_DURATIONS.death + DEATH_SCREEN_FADE_SECONDS;
       if ((screen === "play" && !pausedRef.current) || deathAnimationRunning) {
         raf = requestAnimationFrame(tick);
       } else {
@@ -2770,13 +2777,17 @@ export default function GbaDiablo() {
         } else if (canvas && screen === "title") {
           const backgroundCanvas = villageBackgroundCanvasRef.current;
           if (backgroundCanvas) hideAshfenMapBackground(backgroundCanvas, canvas);
-          canvas.getContext("2d")?.clearRect(0, 0, getGameViewWidth(), GBA_H);
+          canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
         } else if (canvas && (screen === "dead" || screen === "win") && s) {
           if (screen === "dead") {
             s.hero.deathT = Math.min(
-              HERO_ANIMATION_DURATIONS.death,
+              HERO_ANIMATION_DURATIONS.death + DEATH_SCREEN_FADE_SECONDS,
               (s.hero.deathT ?? 0) + dt,
             );
+            s.shake = Math.max(0, (s.shake ?? 0) - dt * 12);
+            // Let the last damage numbers fade so the fall can be seen.
+            for (const float of s.floats) float.life -= dt * 1.5;
+            s.floats = s.floats.filter((float: { life: number }) => float.life > 0);
           }
           draw(canvas, s, screen === "dead" ? "YOU DIED" : "THORNLORD SLAIN");
         }
@@ -3277,6 +3288,7 @@ export default function GbaDiablo() {
       }
       if (wasAlive && e.hp <= 0) {
         beginEnemyAtlasDeath(e, s.t);
+        beginBossDeath(e, s.t, s.level);
         e.stairKillCounted = true;
         if (e.bellwaterShrineEnemy) {
           const otherGuardiansRemain = s.enemies.some(
@@ -3673,7 +3685,7 @@ export default function GbaDiablo() {
     };
     const arcanistShotOrigin = (direction: Dir) => {
       const [offsetX, offsetY] = arcanistCellOffsets[direction];
-      const scale = 19.8 / 100;
+      const scale = HERO_SPRITE_SCALE;
       return { x: h.x + offsetX * scale, y: h.y + offsetY * scale };
     };
     const directionAngle = (direction: Dir) => ({
@@ -4548,9 +4560,11 @@ export default function GbaDiablo() {
       sceneBufferRef.current = sceneBuffer;
     }
     const viewWidth = getGameViewWidth();
-    if (sceneBuffer.width !== viewWidth || sceneBuffer.height !== GBA_H) {
-      sceneBuffer.width = viewWidth;
-      sceneBuffer.height = GBA_H;
+    const bufferWidth = viewWidth * getSceneRenderScale();
+    const bufferHeight = GBA_H * getSceneRenderScale();
+    if (sceneBuffer.width !== bufferWidth || sceneBuffer.height !== bufferHeight) {
+      sceneBuffer.width = bufferWidth;
+      sceneBuffer.height = bufferHeight;
     }
     let fps = 0;
     if (settingsRef.current.showFps && (!isLandscapeRef.current || /[?&]debug\b/.test(window.location.search))) {
@@ -4570,20 +4584,22 @@ export default function GbaDiablo() {
       fpsCounterRef.current.frames = 0;
       fpsCounterRef.current.value = 0;
     }
+    // The painted world stays in place behind the death and victory screens.
+    const worldVisible = screen === "play" || screen === "dead" || screen === "win";
     const paintedVillage = Boolean(
-      screen === "play" &&
+      worldVisible &&
       s.villageOpen &&
       s.walkableVillage &&
       s.villageTownId !== BELLWATER_TOWN_ID &&
       s.walkableVillageVersion === ASHFEN_WALKABLE_VILLAGE_SAVE_VERSION,
     );
     const bellwaterVillage = Boolean(
-      screen === "play" &&
+      worldVisible &&
       s.villageOpen &&
       s.walkableVillage &&
       s.villageTownId === BELLWATER_TOWN_ID,
     );
-    const camera = screen === "play"
+    const camera = worldVisible
       ? getGameSceneCamera(s, settingsRef.current.shake)
       : undefined;
     const sceneTheme = themeFor(
@@ -4593,7 +4609,7 @@ export default function GbaDiablo() {
       s.villageTownId,
     );
     const paintedDungeonFloor = Boolean(
-      screen === "play" &&
+      worldVisible &&
       !s.villageOpen &&
       Number(s.depth) > 0,
     );
@@ -4703,6 +4719,10 @@ export default function GbaDiablo() {
       }
     }
 
+    if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
+      canvas.width = bufferWidth;
+      canvas.height = bufferHeight;
+    }
     const visibleContext = canvas.getContext("2d");
     if (!visibleContext) return;
     visibleContext.save();
@@ -4711,8 +4731,8 @@ export default function GbaDiablo() {
     visibleContext.globalCompositeOperation = "source-over";
     visibleContext.filter = "none";
     visibleContext.imageSmoothingEnabled = false;
-    visibleContext.clearRect(0, 0, viewWidth, GBA_H);
-    visibleContext.drawImage(sceneBuffer, 0, 0, viewWidth, GBA_H);
+    visibleContext.clearRect(0, 0, bufferWidth, bufferHeight);
+    visibleContext.drawImage(sceneBuffer, 0, 0);
     visibleContext.restore();
     canvas.dataset.characterLayer = sceneBuffer.dataset.characterLayer ?? "game-canvas";
   }

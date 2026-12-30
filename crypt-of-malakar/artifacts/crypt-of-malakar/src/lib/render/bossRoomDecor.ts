@@ -1,7 +1,8 @@
 import type { BossRoomRecord, BossRoomStyle, FloorLevel, TeleportPitRecord } from "../floorHistory";
 import { bossRoomProps } from "../bossRoomDetails";
-import { GBA_H, getGameViewWidth, TILE } from "./constants";
+import { GBA_H, getGameViewWidth, snapToScenePixel, TILE } from "./constants";
 import type { CameraPosition } from "./types";
+import { drawBossRoomProp } from "./propArt";
 
 function roomOf(level: FloorLevel): BossRoomRecord | undefined {
   return level.bossRoom;
@@ -175,11 +176,23 @@ function drawForestProps(
     [x + w - TILE * 6, y + h - TILE * 6],
     [x + TILE * 4, y + h - TILE * 4],
   ]) {
-    ctx.fillStyle = "#173b2a";
-    ctx.fillRect(px, py, 18, 9);
-    ctx.fillRect(px + 3, py - 3, 12, 4);
-    ctx.fillStyle = "#3f8051";
-    ctx.fillRect(px + 4, py + 2, 10, 3);
+    // A thorny bramble with a few pale blooms.
+    ctx.fillStyle = "rgba(6,18,14,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(px + 9, py + 9, 12, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [color, grow] of [["#10261f", 1], ["#24502f", 0], ["#3f8051", -1.5]] as const) {
+      ctx.fillStyle = color;
+      for (const [dx, dy, radius] of [[4, 4, 4.5], [10, 2, 5.5], [15, 5, 4]] as const) {
+        ctx.beginPath();
+        ctx.arc(px + dx + grow * 0.5, py + dy + grow * 0.6, radius + grow, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = "#d9c9e8";
+    for (const [dx, dy] of [[3, 2], [10, 0], [14, 4], [7, 5]]) {
+      ctx.fillRect(px + dx!, py + dy!, 1.5, 1.5);
+    }
   }
 }
 
@@ -188,55 +201,7 @@ function drawStaticProps(
   room: BossRoomRecord,
   style: BossRoomStyle,
 ) {
-  for (const prop of bossRoomProps(room, style)) {
-    const px = prop.x * TILE;
-    const py = prop.y * TILE;
-    if (prop.kind === "brazier") {
-      ctx.fillStyle = "#211b21";
-      ctx.fillRect(px + 2, py + 10, 12, 5);
-      ctx.fillStyle = "#63515a";
-      ctx.fillRect(px + 3, py + 7, 10, 4);
-      ctx.fillRect(px + 5, py + 5, 6, 3);
-      ctx.fillStyle = "#100d11";
-      ctx.fillRect(px + 5, py + 6, 6, 3);
-    } else if (prop.kind === "pillar") {
-      ctx.fillStyle = "#15131a";
-      ctx.fillRect(px + 1, py + 1, 14, prop.h * TILE - 1);
-      ctx.fillStyle = "#5e5964";
-      ctx.fillRect(px + 4, py + 2, 8, prop.h * TILE - 5);
-      ctx.fillStyle = "#89818b";
-      ctx.fillRect(px + 3, py + 2, 10, 3);
-      ctx.fillStyle = "#342d38";
-      ctx.fillRect(px + 2, py + prop.h * TILE - 4, 12, 3);
-    } else if (prop.kind === "broken-pillar" || prop.kind === "fallen-stone") {
-      ctx.fillStyle = "#241f29";
-      ctx.fillRect(px + 1, py + 6, 14, 8);
-      ctx.fillStyle = "#756d79";
-      ctx.fillRect(px + 2, py + 4, 9, 7);
-      ctx.fillRect(px + 10, py + 7, 4, 5);
-      ctx.fillStyle = "#423b48";
-      ctx.fillRect(px + 3, py + 11, 9, 2);
-    } else if (prop.kind === "statue") {
-      ctx.fillStyle = "#26232e";
-      ctx.fillRect(px + 2, py + 2, prop.w * TILE - 4, prop.h * TILE - 2);
-      ctx.fillStyle = "#777381";
-      ctx.fillRect(px + 6, py + 4, 19, prop.h * TILE - 9);
-      ctx.fillRect(px + 4, py + 13, 23, 8);
-      ctx.fillStyle = "#b0a8ad";
-      ctx.fillRect(px + 11, py + 4, 9, 3);
-      ctx.fillStyle = "#17151c";
-      ctx.fillRect(px + 10, py + 2, 11, 4);
-    } else if (prop.kind === "dead-tree") {
-      ctx.fillStyle = "#251e22";
-      ctx.fillRect(px + 12, py + 7, 7, 23);
-      ctx.fillRect(px + 4, py + 13, 24, 4);
-      ctx.fillRect(px + 3, py + 7, 4, 10);
-      ctx.fillRect(px + 22, py + 4, 4, 12);
-      ctx.fillStyle = "#4f3a35";
-      ctx.fillRect(px + 13, py + 8, 3, 20);
-      ctx.fillRect(px + 6, py + 14, 19, 2);
-    }
-  }
+  for (const prop of bossRoomProps(room, style)) drawBossRoomProp(ctx, prop);
 }
 
 export function drawStaticBossRoomDecor(ctx: CanvasRenderingContext2D, level: FloorLevel) {
@@ -310,7 +275,7 @@ function drawCryptPitRunes(
     const y = cy + pit.height * TILE * 0.36 - phase * 24;
     ctx.fillStyle = spark % 3 === 0 ? "#afa9ec" : "#e8803a";
     ctx.globalAlpha = 1 - phase;
-    ctx.fillRect(Math.round(x), Math.round(y), spark % 3 === 0 ? 2 : 1, spark % 3 === 0 ? 2 : 1);
+    ctx.fillRect(snapToScenePixel(x), snapToScenePixel(y), spark % 3 === 0 ? 2 : 1, spark % 3 === 0 ? 2 : 1);
   }
   ctx.globalAlpha = 1;
   for (let flame = 0; flame < 9; flame += 1) {
@@ -319,9 +284,9 @@ function drawCryptPitRunes(
     const fy = cy + pit.height * TILE * 0.27 - height;
     ctx.fillStyle = flame % 3 === 0 ? "#afa9ec" : flame % 2 ? "#e8803a" : "#7f77dd";
     ctx.globalAlpha = 0.75 + Math.sin(time * 8 + flame) * 0.15;
-    ctx.fillRect(Math.round(fx), Math.round(fy), 3, Math.round(height));
+    ctx.fillRect(snapToScenePixel(fx), snapToScenePixel(fy), 3, Math.round(height));
     ctx.fillStyle = "#f7cf96";
-    ctx.fillRect(Math.round(fx + 1), Math.round(fy + 2), 1, Math.max(1, Math.round(height - 4)));
+    ctx.fillRect(snapToScenePixel(fx + 1), snapToScenePixel(fy + 2), 1, Math.max(1, Math.round(height - 4)));
   }
   ctx.globalAlpha = 1;
 }
@@ -383,7 +348,7 @@ export function drawAnimatedBossRoomAndPit(
       const x = room.x * TILE + ((mote * 29 + Math.sin(time * 0.7 + mote) * 9 + 20) % (room.w * TILE)) - cameraX;
       const y = room.y * TILE + ((mote * 19 - time * (4 + mote % 4) + room.h * TILE * 2) % (room.h * TILE)) - cameraY;
       ctx.fillStyle = mote % 2 ? "rgba(115,229,167,0.55)" : "rgba(153,206,231,0.55)";
-      ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+      ctx.fillRect(snapToScenePixel(x), snapToScenePixel(y), 2, 2);
     }
     const flameProps = bossRoomProps(room, style).filter((prop) => prop.kind === "brazier");
     flameProps.forEach((prop, index) => {
@@ -405,7 +370,7 @@ export function drawAnimatedBossRoomAndPit(
       const x = room.x * TILE + ((mote * 23 + time * (4 + mote % 3)) % (room.w * TILE)) - cameraX;
       const y = room.y * TILE + ((mote * 17 - time * (3 + mote % 4) + room.h * TILE * 2) % (room.h * TILE)) - cameraY;
       ctx.fillStyle = mote % 2 ? "rgba(81,213,223,0.45)" : "rgba(190,130,230,0.38)";
-      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      ctx.fillRect(snapToScenePixel(x), snapToScenePixel(y), 1, 1);
     }
   }
 }

@@ -10,7 +10,7 @@ function clampCenteredLabelX(
   const halfWidth = ctx.measureText(text).width / 2;
   return Math.max(
     halfWidth + padding,
-    Math.min(ctx.canvas.width - halfWidth - padding, x),
+    Math.min(getGameViewWidth() - halfWidth - padding, x),
   );
 }
 

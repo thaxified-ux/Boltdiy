@@ -14,17 +14,23 @@ import {
   BOSS_MELEE_WARNING_RADIUS,
   BOSS_TELEGRAPH_COLOR,
 } from "../bossTelegraphs";
-import { GBA_H, getGameViewWidth, PAL } from "./constants";
+import { GBA_H, getGameViewWidth, PAL, snapToScenePixel } from "./constants";
 import type { SpriteEnemy, SpriteShot } from "./types";
 import { drawRangerProjectile } from "./rangerSprites";
 import { drawArcanistProjectile } from "./arcanistSprites";
 import { drawBossSprite, drawBossSpriteOrFallback } from "./bossSprites";
+import type { BossPose } from "./bossPose";
 import { drawEyeMagicBullet, drawWarlockMagicBullet } from "./enemyAtlases";
 
-export function drawMalakar(ctx: CanvasRenderingContext2D, enemy: SpriteEnemy, time: number) {
+export function drawMalakar(
+  ctx: CanvasRenderingContext2D,
+  enemy: SpriteEnemy,
+  time: number,
+  pose?: BossPose,
+) {
   const flash = enemy.hurtT > 0 && Math.floor(enemy.hurtT * 30) % 2 === 0;
   drawBossSpriteOrFallback(
-    () => drawBossSprite(ctx, "malakar", enemy.hp, enemy.maxHp, time, enemy.x, enemy.y, flash),
+    () => drawBossSprite(ctx, "malakar", enemy.hp, enemy.maxHp, time, enemy.x, enemy.y, flash, pose),
     () => drawMalakarFallback(ctx, enemy, time, flash),
   );
 }
@@ -81,10 +87,15 @@ function drawMalakarFallback(
   ctx.globalAlpha = 1;
 }
 
-export function drawThornlord(ctx: CanvasRenderingContext2D, enemy: SpriteEnemy, time: number) {
+export function drawThornlord(
+  ctx: CanvasRenderingContext2D,
+  enemy: SpriteEnemy,
+  time: number,
+  pose?: BossPose,
+) {
   const flash = enemy.hurtT > 0 && Math.floor(enemy.hurtT * 30) % 2 === 0;
   drawBossSpriteOrFallback(
-    () => drawBossSprite(ctx, "thornlord", enemy.hp, enemy.maxHp, time, enemy.x, enemy.y, flash),
+    () => drawBossSprite(ctx, "thornlord", enemy.hp, enemy.maxHp, time, enemy.x, enemy.y, flash, pose),
     () => drawThornlordFallback(ctx, enemy, time, flash),
   );
 }
@@ -153,9 +164,9 @@ export function drawShot(
   ctx.fillRect(screenX - 8, screenY - 8, 16, 16);
   ctx.globalAlpha = 1;
   ctx.fillStyle = color;
-  ctx.fillRect((screenX | 0) - 2, (screenY | 0) - 2, 4, 4);
+  ctx.fillRect(snapToScenePixel(screenX) - 2, snapToScenePixel(screenY) - 2, 4, 4);
   ctx.fillStyle = "#fff";
-  ctx.fillRect((screenX | 0) - 1, (screenY | 0) - 1, 2, 2);
+  ctx.fillRect(snapToScenePixel(screenX) - 1, snapToScenePixel(screenY) - 1, 2, 2);
 }
 
 export function drawArrowShot(
@@ -166,7 +177,7 @@ export function drawArrowShot(
 ) {
   const angle = Math.atan2(shot.vy, shot.vx);
   ctx.save();
-  ctx.translate(screenX | 0, screenY | 0);
+  ctx.translate(snapToScenePixel(screenX), snapToScenePixel(screenY));
   ctx.rotate(angle);
   ctx.fillStyle = "#22170f";
   ctx.fillRect(-5, -1, 11, 2);
@@ -193,7 +204,10 @@ export function drawBossProjectiles(
     if (shot.kind === "hero" && drawArcanistProjectile(ctx, shot, shot.x - cameraX, shot.y - cameraY)) continue;
     if (shot.kind === "eye" && drawEyeMagicBullet(ctx, shot.x - cameraX, shot.y - cameraY, time)) continue;
     if (shot.kind === "warlock" && drawWarlockMagicBullet(ctx, shot.x - cameraX, shot.y - cameraY, time)) continue;
-    if (shot.kind === "arrow") drawArrowShot(ctx, shot, shot.x - cameraX, shot.y - cameraY);
+    if (shot.kind === "arrow") {
+      // Arrows fly at bow height; the shot itself is tracked along the ground.
+      drawArrowShot(ctx, shot, shot.x - cameraX, shot.y - cameraY - 5);
+    }
     else drawShot(ctx, shot.x - cameraX, shot.y - cameraY, shot.color, time);
   }
 }
@@ -343,9 +357,9 @@ export function drawEnemyAttackTelegraphs(
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = TELEGRAPH_FILL_ALPHA;
-        ctx.fillRect(Math.round(tx) - 3, Math.round(ty) - 3, 6, 6);
+        ctx.fillRect(snapToScenePixel(tx) - 3, snapToScenePixel(ty) - 3, 6, 6);
         ctx.globalAlpha = 1;
-        ctx.strokeRect(Math.round(tx) - 3, Math.round(ty) - 3, 6, 6);
+        ctx.strokeRect(snapToScenePixel(tx) - 3, snapToScenePixel(ty) - 3, 6, 6);
       }
       ctx.restore();
     }
@@ -370,10 +384,29 @@ export function drawEnemyAttackTelegraphs(
     if ((enemy.ogreSlamFlashT ?? 0) > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, (enemy.ogreSlamFlashT ?? 0) / OGRE_SLAM.flashSeconds);
-      ctx.fillStyle = "#fff";
+      const burst = 1 - Math.min(1, (enemy.ogreSlamFlashT ?? 0) / OGRE_SLAM.flashSeconds);
+      const slamX = enemy.x - cameraX;
+      const slamY = enemy.y - cameraY + 2;
+      ctx.fillStyle = "rgba(255,244,214,0.4)";
       ctx.beginPath();
-      ctx.arc(enemy.x - cameraX, enemy.y - cameraY + 2, OGRE_SLAM.radius, 0, Math.PI * 2);
+      ctx.arc(slamX, slamY, OGRE_SLAM.radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = "#fff6dc";
+      ctx.lineWidth = 3 - burst * 1.5;
+      ctx.beginPath();
+      ctx.arc(slamX, slamY, OGRE_SLAM.radius * (0.55 + burst * 0.5), 0, Math.PI * 2);
+      ctx.stroke();
+      // Cracks thrown out from the club.
+      ctx.lineWidth = 1;
+      for (let index = 0; index < 8; index += 1) {
+        const angle = index * Math.PI / 4 + 0.3;
+        const inner = OGRE_SLAM.radius * 0.25;
+        const outer = OGRE_SLAM.radius * (index % 2 ? 0.75 : 0.95);
+        ctx.beginPath();
+        ctx.moveTo(slamX + Math.cos(angle) * inner, slamY + Math.sin(angle) * inner);
+        ctx.lineTo(slamX + Math.cos(angle + 0.14) * outer, slamY + Math.sin(angle + 0.14) * outer);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     if (enemy.kind === "wolf" && (enemy.wolfLungeWindup !== undefined || enemy.wolfLungeT !== undefined)) {
@@ -454,7 +487,7 @@ export function drawEnemyAttackTelegraphs(
       ctx.lineTo(tx, ty);
       ctx.stroke();
       ctx.fillStyle = "#ff6448";
-      ctx.fillRect(Math.round(tx) - 2, Math.round(ty) - 2, 4, 4);
+      ctx.fillRect(snapToScenePixel(tx) - 2, snapToScenePixel(ty) - 2, 4, 4);
       ctx.restore();
     }
   }

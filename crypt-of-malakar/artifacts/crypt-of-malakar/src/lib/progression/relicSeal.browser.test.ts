@@ -49,10 +49,12 @@ async function countCuePixels(
     const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="game-canvas"]');
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) throw new Error("The game canvas is unavailable");
-    const left = Math.max(0, Math.floor(bounds.left));
-    const top = Math.max(0, Math.floor(bounds.top));
-    const right = Math.min(canvas.width - 1, Math.ceil(bounds.right));
-    const bottom = Math.min(canvas.height - 1, Math.ceil(bounds.bottom));
+    // The scene is drawn at several canvas pixels for each world pixel.
+    const scale = canvas.width / 240;
+    const left = Math.max(0, Math.floor(bounds.left * scale));
+    const top = Math.max(0, Math.floor(bounds.top * scale));
+    const right = Math.min(canvas.width - 1, Math.ceil(bounds.right * scale));
+    const bottom = Math.min(canvas.height - 1, Math.ceil(bounds.bottom * scale));
     let count = 0;
     for (let y = top; y <= bottom; y += 1) {
       for (let x = left; x <= right; x += 1) {
@@ -76,8 +78,8 @@ async function inspectCueLayout(
     if (!canvas || !status) throw new Error("The D10 canvas or objective HUD is missing");
     const canvasRect = canvas.getBoundingClientRect();
     const statusRect = status.getBoundingClientRect();
-    const scaleX = canvasRect.width / canvas.width;
-    const scaleY = canvasRect.height / canvas.height;
+    const scaleX = canvasRect.width / 240;
+    const scaleY = canvasRect.height / (canvas.height * 240 / canvas.width);
     const radiusX = expected.type === "marker" ? 5 : 6;
     const radiusY = expected.type === "marker" ? 7 : 6;
     const cueRect = {

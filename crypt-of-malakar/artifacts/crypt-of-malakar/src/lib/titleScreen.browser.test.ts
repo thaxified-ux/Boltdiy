@@ -141,7 +141,7 @@ test(
           titleZ: Number(getComputedStyle(titleScreen).zIndex),
           canvasZ: Number(getComputedStyle(canvas).zIndex),
           buttonReceivesHit: hit === button || button.contains(hit),
-          canvasIsClear: canvas.getContext("2d")!.getImageData(120, 118, 1, 1).data[3] === 0,
+          canvasIsClear: canvas.getContext("2d")!.getImageData(canvas.width / 2, 118 * (canvas.width / 240), 1, 1).data[3] === 0,
         };
       });
       assert.ok(menuLayer.titleZ > menuLayer.canvasZ, JSON.stringify(menuLayer));

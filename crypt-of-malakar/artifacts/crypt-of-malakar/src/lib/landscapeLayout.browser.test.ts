@@ -395,8 +395,9 @@ async function assertLandscapeGeometry(
   assert.ok(metrics.minimap);
   assert.equal(metrics.landscape, "true");
   assert.equal(metrics.viewWidth, 240, "landscape keeps the original 240-pixel game viewport");
-  assert.equal(metrics.canvasWidth, 240);
-  assert.equal(metrics.canvasHeight, 160);
+  // The canvas holds a whole number of pixels for each of the 240x160 world pixels.
+  assert.equal(metrics.canvasWidth % 240, 0);
+  assert.equal(metrics.canvasHeight / metrics.canvasWidth, 160 / 240);
   assert.equal(metrics.rootWidth, viewport.width, "landscape layout has no horizontal overflow");
   assert.ok(metrics.frame.x >= 0 && metrics.frame.y >= 0);
   assert.ok(metrics.frame.width < viewport.width, "the game box leaves side control panels");
@@ -444,7 +445,7 @@ async function assertLandscapeGeometry(
   assert.ok(Math.abs(inner.right - metrics.frame.right) <= 1);
   assert.ok(Math.abs(inner.bottom - metrics.frame.bottom) <= 1);
   assert.equal(metrics.viewWidth, 240);
-  assert.equal(metrics.canvasWidth, 240);
+  assert.equal(metrics.canvasWidth % 240, 0);
   assert.ok(Math.abs(metrics.ui.width / metrics.ui.height - 1.5) < 0.01);
   assert.ok(Math.abs(metrics.ui.x + metrics.ui.width / 2 - (inner.x + inner.width / 2)) < 1);
   assert.ok(metrics.menu);
@@ -870,7 +871,8 @@ test(
 
       assert.ok(Math.abs(layout.map.width - layout.map.height) <= 1, JSON.stringify(layout));
       assert.ok(Math.abs(layout.map.width - layout.viewport.width) <= 1, JSON.stringify(layout));
-      assert.deepEqual(layout.canvasSize, [240, 240]);
+      assert.equal(layout.canvasSize[0] % 240, 0);
+      assert.equal(layout.canvasSize[1], layout.canvasSize[0]);
       assert.ok(Math.abs(layout.mapNavGap) <= 1, JSON.stringify(layout));
       assert.ok(Math.abs(layout.navControlsGap) <= 1, JSON.stringify(layout));
       assert.ok(layout.controlsFooterGap >= -1, JSON.stringify(layout));
@@ -1633,7 +1635,9 @@ test(
       assert.equal(portraitControlBoxes.footerInsideStage, true);
       assert.equal(portraitControlBoxes.rotateInsideStage, true);
       assert.equal(portraitControlBoxes.fullWidthStage, true);
-      assert.deepEqual(portraitControlBoxes.logicalCanvasSize, [240, 240]);
+      assert.ok(portraitControlBoxes.logicalCanvasSize);
+      assert.equal(portraitControlBoxes.logicalCanvasSize[0] % 240, 0);
+      assert.equal(portraitControlBoxes.logicalCanvasSize[1], portraitControlBoxes.logicalCanvasSize[0]);
       assert.match(portraitControlBoxes.objective?.text ?? "", /KILLS/);
       assert.match(portraitControlBoxes.objective?.text ?? "", /SKELETON/);
       assert.ok((portraitControlBoxes.objective?.x ?? Infinity) < 15);
